@@ -66,6 +66,21 @@ func _run() -> void:
 	_main.call("_close_menu")
 	await _wait(0.2)
 
+	# --- 中身のある状態で画面を開くため、投稿と文化の記録を少し作っておく
+	var gm: Node = GameManager.instance
+	var texts: Array[String] = ["きょうは森で大きなどんぐりを見つけた-spark 🌰", "ごはんがおいしかった！ -glow 🍖", "Kuro と はじめて話した ♥"]
+	for i: int in range(texts.size()):
+		var post: PetBookPost = PetBookPost.new()
+		post.post_id = 9000 + i
+		post.author_pet_id = 1 + i % 2
+		post.author_name = "ミミ" if i % 2 == 0 else "クロ"
+		post.author_emotion = ["joy", "love", "calm"][i]
+		post.content = texts[i]
+		post.environment = "forest"
+		post.suffixes_used.append("-spark")
+		gm.pet_book.feed.append(post)
+	gm.cultural_system.artifacts["test_art"] = {"type": 4, "name": "どんぐりまつり", "popularity": 0.6, "known_by_count": 2}
+
 	# --- 開いて閉じる画面
 	var screens: Array[Array] = [
 		["05_settings", "_on_settings_pressed", SettingsScreen],

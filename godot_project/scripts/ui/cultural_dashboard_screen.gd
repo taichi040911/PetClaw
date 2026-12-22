@@ -144,6 +144,14 @@ func _populate_all_tabs() -> void:
 
 
 # === Culture Tab ===
+## 文化の種類の名前。記録には番号（ArtifactType）で入っている
+func _type_name(art: Dictionary) -> String:
+	var raw: Variant = art.get("type", "story")
+	if raw is int or raw is float:
+		return CulturalEmergenceSystem.ARTIFACT_TYPE_NAMES.get(int(raw), "story")
+	return str(raw)
+
+
 func _populate_culture_tab() -> void:
 	var container: VBoxContainer = _tab_containers[0]
 	_clear_children(container)
@@ -165,7 +173,7 @@ func _populate_culture_tab() -> void:
 	var tradition_count: int = 0
 	for art_id: String in artifacts:
 		var art: Dictionary = artifacts[art_id]
-		if art.get("type", "") == "tradition":
+		if _type_name(art) == "tradition":
 			tradition_count += 1
 	_add_stat_pill(stats_box, "Traditions", str(tradition_count), TRADITION_GOLD)
 	_add_stat_pill(stats_box, "Created", str(cultural_sys.total_artifacts_created), TEXT_SECONDARY)
@@ -190,7 +198,7 @@ func _add_artifact_card(parent: VBoxContainer, art_id: String, art: Dictionary) 
 	card.add_child(hbox)
 
 	# Type icon
-	var art_type: String = art.get("type", "story")
+	var art_type: String = _type_name(art)
 	var icon_label: Label = Label.new()
 	icon_label.text = ARTIFACT_ICONS.get(art_type, "📄")
 	icon_label.add_theme_font_size_override("font_size", 24)

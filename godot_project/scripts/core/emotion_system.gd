@@ -82,6 +82,9 @@ func _check_dominant_emotion(pet: PetEntity) -> void:
 func stimulate(pet: PetEntity, emotion: String, intensity: float, source: String = "") -> void:
 	## ペットに感情刺激を与える
 	## source: "care_feed", "a2a_conversation", "environment", "death_event" etc.
+	# ペットが持つのは joy / fear / excitement / sadness / love の5つ。"calm" など他の名前が届いたら何もしない
+	if not emotion in pet.emotions:
+		return
 	var personality_modifier := _get_personality_modifier(pet, emotion)
 	var final_intensity := intensity * personality_modifier
 

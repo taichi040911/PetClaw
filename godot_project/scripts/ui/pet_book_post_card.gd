@@ -48,10 +48,16 @@ var _current_theme: PetBookSubMoltTheme = null
 
 
 func _ready() -> void:
-	_build_layout()
+	_ensure_layout()
 	mouse_entered.connect(_on_mouse_entered)
 	mouse_exited.connect(_on_mouse_exited)
 	gui_input.connect(_on_gui_input)
+
+
+## 中身の部品は一度だけ作る。フィードは add_child より先に bind_post するので、_ready を待たずに作れるようにしておく
+func _ensure_layout() -> void:
+	if _emotion_line == null:
+		_build_layout()
 
 
 # === レイアウト構築 ===
@@ -197,6 +203,7 @@ func _create_reaction_label(initial_text: String) -> Label:
 # === データバインド ===
 func bind_post(post: PetBookPost, current_game_time: float) -> void:
 	## 投稿データをカードにバインドして表示更新
+	_ensure_layout()
 	_post = post
 	_showing_translation = false
 	_is_recycled = false

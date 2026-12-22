@@ -609,7 +609,8 @@ func _refresh_feed() -> void:
 		if _current_sub_molt_theme:
 			card.apply_sub_molt_theme(_current_sub_molt_theme)
 		card.visible = true
-		card.card_tapped.connect(_on_card_tapped)
+		if not card.card_tapped.is_connected(_on_card_tapped):  # 使い回しのカードはつなぎ済み
+			card.card_tapped.connect(_on_card_tapped)
 		_post_list.add_child(card)
 		_active_cards.append(card)
 		# v4: PostCard entrance animation with effects
