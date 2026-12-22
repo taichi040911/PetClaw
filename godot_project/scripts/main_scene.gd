@@ -30,25 +30,28 @@ var battle_button: Button  # Created programmatically in NavButtons
 var network_button: Button  # Created programmatically in NavButtons
 var achievement_button: Button  # Created programmatically in NavButtons
 var culture_button: Button  # Created programmatically in NavButtons
+var menu_button: Button  # "More" menu button
+var _menu_overlay: Control  # Full-screen menu overlay
 
 # === Pet Reference ===
-var current_pet: PetEntity
+# NOTE: Use Node types instead of class_names to avoid WASM script-chain loading crash
+var current_pet: Node  # PetEntity
 var pet_display_node: Node2D
 
 # === Screen Navigation ===
-var petbook_screen: PetBookScreen
-var _petbook_scene: PackedScene = preload("res://scenes/pet_book_screen.tscn")
+var petbook_screen: Node  # PetBookScreen
+var _petbook_scene: PackedScene  # loaded lazily to avoid WASM preload crash
 
 # === Game State ===
 var _is_first_launch: bool = false
-var _evolution_screen: EvolutionChoiceScreen
-var _conversation_bubble: ConversationBubble
-var _sfx: SfxManager
-var _day_night: DayNightCycle
-var _bgm: AmbientBGM
-var _notifications: CareNotification
-var _touch_handler: PetTouchHandler
-var _personality_badge: PersonalityBadge
+var _evolution_screen: Node  # EvolutionChoiceScreen
+var _conversation_bubble: Node  # ConversationBubble
+var _sfx: Node  # SfxManager
+var _day_night: Node  # DayNightCycle
+var _bgm: Node  # AmbientBGM
+var _notifications: Node  # CareNotification
+var _touch_handler: Node  # PetTouchHandler
+var _personality_badge: Node  # PersonalityBadge
 
 # === UI Theme Colors ===
 const UI_BG: Color = Color(0.08, 0.10, 0.18)
@@ -69,16 +72,28 @@ const EMOTION_COLORS: Dictionary = {
 }
 
 const EMOTION_ICONS: Dictionary = {
-	"joy": "☀",
-	"love": "♥",
-	"excitement": "⚡",
-	"sadness": "💧",
-	"fear": "👁",
-	"neutral": "—",
+	"joy": "*",
+	"love": "<3",
+	"excitement": "!",
+	"sadness": "~",
+	"fear": "?",
+	"neutral": "-",
+}
+
+# Save indicator pet messages (per emotion)
+const SAVE_MESSAGES: Dictionary = {
+	"joy": ["Happy diary time~", "What a great day!", "Saved with a smile!"],
+	"love": ["Saving warm memories...", "So cozy right now...", "Feeling loved <3"],
+	"excitement": ["Can't stop! Saving!", "Adventure log updated!", "What's next!?"],
+	"sadness": ["Quietly saving...", "A melancholy entry...", "Remembering today..."],
+	"fear": ["S-saving... nervously", "Is it safe here...?", "Gotta write this down..."],
+	"neutral": ["Thinking about food...", "Writing today's diary", "...zzZ (don't wake me)"],
 }
 
 
 func _ready() -> void:
+	# PetBookシーンを遅延読み込み（preloadはWASMでクラッシュする）
+	_petbook_scene = load("res://scenes/pet_book_screen.tscn")
 	# SFXマネージャー初期化
 	_sfx = SfxManager.new()
 	add_child(_sfx)
@@ -88,10 +103,9 @@ func _ready() -> void:
 	add_child(_day_night)
 	_day_night.setup($Background, $PetArea)
 
-	# BGM初期化・開始
+	# BGM初期化（開始はスプラッシュ後に遅延）
 	_bgm = AmbientBGM.new()
 	add_child(_bgm)
-	_bgm.start()
 
 	# ケア通知初期化
 	_notifications = CareNotification.new()
@@ -116,7 +130,7 @@ func _ready() -> void:
 	feed_button.pressed.connect(_on_feed_pressed)
 	pet_button.pressed.connect(_on_pet_pressed)
 	play_button.pressed.connect(_on_play_pressed)
-	chat_button.pressed.connect(_on_chat_pressed)
+	chat_button.pressed.connect(_on_battle_pressed)  # Chat→Battle（コアループ優先）
 	petbook_button.pressed.connect(_on_petbook_pressed)
 	env_button.pressed.connect(_on_env_pressed)
 	pets_button.pressed.connect(_on_pets_pressed)
@@ -124,33 +138,31 @@ func _ready() -> void:
 	dict_button.pressed.connect(_on_dict_pressed)
 	settings_button.pressed.connect(_on_settings_pressed)
 	# Battle button (programmatic, inserted before SaveIndicator in NavButtons)
+	# NavButtons Row 2 — programmatic buttons (非表示、Menu経由でアクセス)
+	var nav_buttons_2: HBoxContainer = HBoxContainer.new()
+	nav_buttons_2.name = "NavButtons2"
+	nav_buttons_2.visible = false
+	var vbox_ref: VBoxContainer = $UIPanel/VBox
+	vbox_ref.add_child(nav_buttons_2)
+
 	battle_button = Button.new()
-	battle_button.custom_minimum_size = Vector2(80, 36)
 	battle_button.text = "Battle"
-	var nav_buttons: HBoxContainer = $UIPanel/VBox/NavButtons
-	nav_buttons.add_child(battle_button)
-	nav_buttons.move_child(battle_button, save_indicator.get_index())
+	nav_buttons_2.add_child(battle_button)
 	battle_button.pressed.connect(_on_battle_pressed)
-	# Network button (programmatic, inserted before SaveIndicator in NavButtons)
+
 	network_button = Button.new()
-	network_button.custom_minimum_size = Vector2(80, 36)
-	network_button.text = "Network"
-	nav_buttons.add_child(network_button)
-	nav_buttons.move_child(network_button, save_indicator.get_index())
+	network_button.text = "Net"
+	nav_buttons_2.add_child(network_button)
 	network_button.pressed.connect(_on_network_pressed)
-	# Achievement button (programmatic, inserted before SaveIndicator in NavButtons)
+
 	achievement_button = Button.new()
-	achievement_button.custom_minimum_size = Vector2(80, 36)
 	achievement_button.text = "Trophy"
-	nav_buttons.add_child(achievement_button)
-	nav_buttons.move_child(achievement_button, save_indicator.get_index())
+	nav_buttons_2.add_child(achievement_button)
 	achievement_button.pressed.connect(_on_achievement_pressed)
-	# Cultural Dashboard button (v1.1.0)
+
 	culture_button = Button.new()
-	culture_button.custom_minimum_size = Vector2(80, 36)
 	culture_button.text = "Culture"
-	nav_buttons.add_child(culture_button)
-	nav_buttons.move_child(culture_button, save_indicator.get_index())
+	nav_buttons_2.add_child(culture_button)
 	culture_button.pressed.connect(_on_culture_pressed)
 	pet_name_label.gui_input.connect(_on_pet_name_tapped)
 	pet_name_label.mouse_filter = Control.MOUSE_FILTER_STOP
@@ -163,6 +175,13 @@ func _ready() -> void:
 	await splash.splash_finished
 	$PetArea.visible = true
 	$UIPanel.visible = true
+
+	# BGM: デフォルトは無音。ユーザーがSoundボタンで明示的にオンにする
+	_is_muted = true
+	AudioServer.set_bus_mute(0, true)
+
+	# 背景の星パーティクル追加
+	_add_ambient_stars()
 
 	# GameManager の初期化完了を待つ
 	await get_tree().process_frame
@@ -187,6 +206,7 @@ var _warning_pulse_time: float = 0.0
 var _action_cooldowns: Dictionary = {}  # action_name → time_remaining
 const ACTION_COOLDOWN: float = 2.0
 var _pet_sleeping: bool = false
+var _wake_cooldown: float = 0.0
 var _sleep_label: Label
 var _is_muted: bool = false
 var _auto_save_timer: float = 0.0
@@ -195,6 +215,7 @@ const AUTO_SAVE_INTERVAL: float = 300.0  # 5分
 func _process(delta: float) -> void:
 	_warning_pulse_time += delta
 	_update_cooldowns(delta)
+	_wake_cooldown = maxf(0.0, _wake_cooldown - delta)
 	_update_sleep_state()
 	_update_auto_save(delta)
 	if current_pet and current_pet.is_alive:
@@ -327,12 +348,25 @@ func _setup_pet_display() -> void:
 	var pet_node: Node = pet_display_node.get_node_or_null("PetEntity")
 	if pet_node is PetEntity:
 		current_pet = pet_node
-	else:
+		# セーブデータからペット情報をコピー
 		if GameManager.instance and GameManager.instance.pets.size() > 0:
 			var first_id: int = GameManager.instance.pets.keys()[0]
-			current_pet = GameManager.instance.pets[first_id]
+			var saved_pet: PetEntity = GameManager.instance.pets[first_id]
+			current_pet.pet_name = saved_pet.pet_name
+			current_pet.pet_id = saved_pet.pet_id
+			current_pet.stats = saved_pet.stats
+			current_pet.personality = saved_pet.personality
+			current_pet.emotions = saved_pet.emotions
+			current_pet.evolution_stage = saved_pet.evolution_stage
+			current_pet.age = saved_pet.age
+			current_pet.is_alive = saved_pet.is_alive
 
 	if current_pet:
+		# 名前が未設定なら命名ダイアログ表示（命名後にデイリーログイン）
+		if current_pet.pet_name == "Unnamed" or current_pet.pet_name == "":
+			_show_naming_dialog()
+		else:
+			_check_daily_login()
 		pet_name_label.text = current_pet.pet_name
 		if GameManager.instance:
 			GameManager.instance.register_pet(current_pet)
@@ -341,6 +375,190 @@ func _setup_pet_display() -> void:
 		_setup_touch_wiggle()
 		if _personality_badge:
 			_personality_badge.set_pet(current_pet)
+
+
+func _add_ambient_stars() -> void:
+	var viewport: SubViewport = $PetArea/SubViewport
+	if not viewport:
+		return
+	# 星を散りばめる（奥行き感）
+	for i: int in 30:
+		var star: Label = Label.new()
+		star.text = "."
+		star.add_theme_font_size_override("font_size", randi_range(8, 20))
+		var brightness: float = randf_range(0.15, 0.45)
+		star.add_theme_color_override("font_color", Color(brightness, brightness, brightness + 0.1, randf_range(0.3, 0.8)))
+		star.position = Vector2(randf_range(10, 710), randf_range(10, 1040))
+		star.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		star.z_index = -10
+		viewport.add_child(star)
+		# ゆっくり明滅
+		var tween: Tween = viewport.create_tween()
+		tween.set_loops()
+		var delay: float = randf_range(0.0, 3.0)
+		tween.tween_interval(delay)
+		tween.tween_property(star, "modulate:a", randf_range(0.2, 0.5), randf_range(1.5, 4.0))
+		tween.tween_property(star, "modulate:a", randf_range(0.6, 1.0), randf_range(1.5, 4.0))
+
+
+func _check_daily_login() -> void:
+	var today: String = Time.get_date_string_from_system()
+	var last_login: String = ""
+	if FileAccess.file_exists("user://last_login.txt"):
+		var f: FileAccess = FileAccess.open("user://last_login.txt", FileAccess.READ)
+		last_login = f.get_as_text().strip_edges()
+		f.close()
+	if last_login == today:
+		return  # 今日は既にログイン済み
+	# ログインボーナス付与
+	var f: FileAccess = FileAccess.open("user://last_login.txt", FileAccess.WRITE)
+	f.store_string(today)
+	f.close()
+	# ログインストリーク計算
+	var streak: int = 1
+	if FileAccess.file_exists("user://login_streak.txt"):
+		var sf: FileAccess = FileAccess.open("user://login_streak.txt", FileAccess.READ)
+		streak = sf.get_as_text().strip_edges().to_int() + 1
+		sf.close()
+	var sf2: FileAccess = FileAccess.open("user://login_streak.txt", FileAccess.WRITE)
+	sf2.store_string(str(streak))
+	sf2.close()
+	# ボーナス表示
+	_show_daily_bonus(streak)
+
+
+func _show_daily_bonus(streak: int) -> void:
+	var overlay: Control = Control.new()
+	overlay.set_anchors_preset(Control.PRESET_FULL_RECT)
+	var bg: ColorRect = ColorRect.new()
+	bg.set_anchors_preset(Control.PRESET_FULL_RECT)
+	bg.color = Color(0.0, 0.0, 0.0, 0.6)
+	bg.mouse_filter = Control.MOUSE_FILTER_STOP
+	overlay.add_child(bg)
+
+	var panel: VBoxContainer = VBoxContainer.new()
+	panel.set_anchors_preset(Control.PRESET_CENTER)
+	panel.anchor_left = 0.1
+	panel.anchor_right = 0.9
+	panel.anchor_top = 0.25
+	panel.anchor_bottom = 0.55
+	panel.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	panel.grow_vertical = Control.GROW_DIRECTION_BOTH
+	panel.add_theme_constant_override("separation", 10)
+	overlay.add_child(panel)
+
+	var title: Label = Label.new()
+	title.text = "Daily Login!"
+	title.add_theme_font_size_override("font_size", 24)
+	title.add_theme_color_override("font_color", Color(0.95, 0.85, 0.3))
+	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	panel.add_child(title)
+
+	var streak_label: Label = Label.new()
+	streak_label.text = "Day %d Streak" % streak
+	streak_label.add_theme_font_size_override("font_size", 18)
+	streak_label.add_theme_color_override("font_color", Color(0.8, 0.9, 1.0))
+	streak_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	panel.add_child(streak_label)
+
+	var bonus_text: String = "+EVO %d%%" % (2 + streak)
+	var bonus_label: Label = Label.new()
+	bonus_label.text = bonus_text
+	bonus_label.add_theme_font_size_override("font_size", 20)
+	bonus_label.add_theme_color_override("font_color", Color(0.4, 0.9, 0.5))
+	bonus_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	panel.add_child(bonus_label)
+
+	var ok_btn: Button = Button.new()
+	ok_btn.text = "Collect!"
+	ok_btn.custom_minimum_size = Vector2(0, 44)
+	var btn_style: StyleBoxFlat = StyleBoxFlat.new()
+	btn_style.bg_color = Color(0.85, 0.65, 0.2)
+	btn_style.corner_radius_top_left = 10
+	btn_style.corner_radius_top_right = 10
+	btn_style.corner_radius_bottom_left = 10
+	btn_style.corner_radius_bottom_right = 10
+	ok_btn.add_theme_stylebox_override("normal", btn_style)
+	ok_btn.add_theme_color_override("font_color", Color.WHITE)
+	ok_btn.add_theme_font_size_override("font_size", 16)
+	panel.add_child(ok_btn)
+
+	add_child(overlay)
+	ok_btn.pressed.connect(func() -> void:
+		# ボーナス適用
+		if current_pet:
+			var bonus: float = (2.0 + float(streak)) / 100.0
+			current_pet.stats.evolution_readiness = minf(1.0, current_pet.stats.evolution_readiness + bonus)
+			_spawn_floating_text(bonus_text, Color(0.4, 0.9, 0.5))
+		overlay.queue_free()
+	)
+
+
+func _show_naming_dialog() -> void:
+	var overlay: Control = Control.new()
+	overlay.set_anchors_preset(Control.PRESET_FULL_RECT)
+	var bg: ColorRect = ColorRect.new()
+	bg.set_anchors_preset(Control.PRESET_FULL_RECT)
+	bg.color = Color(0.0, 0.0, 0.0, 0.7)
+	bg.mouse_filter = Control.MOUSE_FILTER_STOP
+	overlay.add_child(bg)
+
+	var panel: VBoxContainer = VBoxContainer.new()
+	panel.set_anchors_preset(Control.PRESET_CENTER)
+	panel.anchor_left = 0.1
+	panel.anchor_right = 0.9
+	panel.anchor_top = 0.3
+	panel.anchor_bottom = 0.5
+	panel.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	panel.grow_vertical = Control.GROW_DIRECTION_BOTH
+	panel.add_theme_constant_override("separation", 12)
+	overlay.add_child(panel)
+
+	var title: Label = Label.new()
+	title.text = "Name your pet"
+	title.add_theme_font_size_override("font_size", 22)
+	title.add_theme_color_override("font_color", Color(0.95, 0.85, 0.4))
+	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	panel.add_child(title)
+
+	var input: LineEdit = LineEdit.new()
+	input.placeholder_text = "Enter a name..."
+	input.alignment = HORIZONTAL_ALIGNMENT_CENTER
+	input.custom_minimum_size = Vector2(0, 44)
+	input.add_theme_font_size_override("font_size", 18)
+	panel.add_child(input)
+
+	var confirm_btn: Button = Button.new()
+	confirm_btn.text = "OK"
+	confirm_btn.custom_minimum_size = Vector2(0, 44)
+	var btn_style: StyleBoxFlat = StyleBoxFlat.new()
+	btn_style.bg_color = Color(0.35, 0.7, 0.45)
+	btn_style.corner_radius_top_left = 10
+	btn_style.corner_radius_top_right = 10
+	btn_style.corner_radius_bottom_left = 10
+	btn_style.corner_radius_bottom_right = 10
+	confirm_btn.add_theme_stylebox_override("normal", btn_style)
+	confirm_btn.add_theme_color_override("font_color", Color.WHITE)
+	confirm_btn.add_theme_font_size_override("font_size", 16)
+	panel.add_child(confirm_btn)
+
+	add_child(overlay)
+
+	var fallback_names: Array[String] = ["Mimi", "Kuro", "Pochi", "Hana", "Sora", "Tama", "Luna"]
+	confirm_btn.pressed.connect(func() -> void:
+		var chosen: String = input.text.strip_edges()
+		if chosen == "":
+			chosen = fallback_names[randi() % fallback_names.size()]
+		current_pet.pet_name = chosen
+		pet_name_label.text = chosen
+		if GameManager.instance:
+			GameManager.instance.save_game()
+		overlay.queue_free()
+		_check_daily_login()
+	)
+	input.text_submitted.connect(func(_t: String) -> void:
+		confirm_btn.pressed.emit()
+	)
 
 
 func _update_ui() -> void:
@@ -367,10 +585,7 @@ func _update_ui() -> void:
 	else:
 		energy_bar.modulate = Color.WHITE
 
-	# 時計表示
-	_update_clock()
-
-	# ステージ・年齢表示
+	# ステージ・年齢表示（非表示ラベルも内部更新は継続）
 	_update_stage_display()
 
 	# BGMのムード更新
@@ -378,11 +593,22 @@ func _update_ui() -> void:
 	if _bgm:
 		_bgm.set_mood(dominant_emotion)
 
-	# 感情表示（アイコン + 色付き）
-	var emotion_icon: String = EMOTION_ICONS.get(dominant_emotion, "—")
+	# 感情表示（非表示のemotion_labelも更新）
+	var emotion_icon: String = EMOTION_ICONS.get(dominant_emotion, "-")
 	var emotion_color: Color = EMOTION_COLORS.get(dominant_emotion, Color.WHITE)
 	emotion_label.text = "%s %s" % [emotion_icon, dominant_emotion.capitalize()]
 	emotion_label.add_theme_color_override("font_color", emotion_color)
+
+	# 統合ステータスライン（clock_labelを再利用）
+	var stage_idx: int = clampi(current_pet.evolution_stage, 0, 5)
+	var stage_name: String = STAGE_NAMES[stage_idx]
+	var condition: String = ""
+	if current_pet.stats.has_method("get_overall_condition"):
+		condition = current_pet.stats.get_overall_condition()
+	var mood_text: String = dominant_emotion.capitalize()
+	var evo_pct: int = int(current_pet.stats.evolution_readiness * 100.0)
+	clock_label.text = "%s | %s | EVO %d%%" % [mood_text, stage_name, evo_pct]
+	clock_label.add_theme_color_override("font_color", emotion_color.lerp(Color(0.6, 0.65, 0.75), 0.5))
 
 
 func _update_status_warnings() -> void:
@@ -466,10 +692,10 @@ func _on_feed_pressed() -> void:
 	if _sfx:
 		_sfx.play(SfxManager.SfxType.FEED)
 	if _pet_sleeping:
-		_spawn_floating_text("Zzz... (sleeping)", Color(0.5, 0.5, 0.7))
-		return
-	_spawn_floating_text("🍖 +Hunger!", UI_FEED_COLOR)
+		_wake_pet()
+	_spawn_floating_text("+Feed!", UI_FEED_COLOR)
 	_screen_shake(2.0, 0.1)
+	current_pet.stats.evolution_readiness = minf(1.0, current_pet.stats.evolution_readiness + 0.02)
 	# 給餌アニメーション
 	var feed_anim: FeedingAnimation = FeedingAnimation.new()
 	add_child(feed_anim)
@@ -493,9 +719,9 @@ func _on_pet_pressed() -> void:
 	if _sfx:
 		_sfx.play(SfxManager.SfxType.PET)
 	if _pet_sleeping:
-		_spawn_floating_text("Zzz... (sleeping)", Color(0.5, 0.5, 0.7))
-		return
-	_spawn_floating_text("♥ +Love!", UI_PET_COLOR)
+		_wake_pet()
+	_spawn_floating_text("+Love!", UI_PET_COLOR)
+	current_pet.stats.evolution_readiness = minf(1.0, current_pet.stats.evolution_readiness + 0.01)
 	if GameManager.instance and GameManager.instance.care_system:
 		GameManager.instance.care_system.perform_action(current_pet, "pet")
 	else:
@@ -515,8 +741,7 @@ func _on_play_pressed() -> void:
 	if _sfx:
 		_sfx.play(SfxManager.SfxType.PLAY)
 	if _pet_sleeping:
-		_spawn_floating_text("Zzz... (sleeping)", Color(0.5, 0.5, 0.7))
-		return
+		_wake_pet()
 
 	# ミニゲーム起動
 	var mini_game: MiniGameScreen = MiniGameScreen.new()
@@ -551,11 +776,15 @@ func _on_mini_game_finished(score: int, max_score: int) -> void:
 				current_pet, "joy", 0.3, "manual_play"
 			)
 
+	# 進化readiness上昇
+	var evo_boost: float = ratio * 0.05
+	current_pet.stats.evolution_readiness = minf(1.0, current_pet.stats.evolution_readiness + evo_boost)
+
 	# フィードバック
 	if ratio >= 0.8:
-		_spawn_floating_text("⭐ Great play! +Joy!", EMOTION_COLORS.get("joy", Color.WHITE))
+		_spawn_floating_text("Great! +EVO!", EMOTION_COLORS.get("joy", Color.WHITE))
 	elif ratio >= 0.5:
-		_spawn_floating_text("⚡ +Fun!", UI_PLAY_COLOR)
+		_spawn_floating_text("+Fun!", UI_PLAY_COLOR)
 	else:
 		_spawn_floating_text("Good try!", Color(0.6, 0.65, 0.7))
 
@@ -567,6 +796,14 @@ func _on_emotion_changed(emotion: String, intensity: float) -> void:
 	var color: Color = EMOTION_COLORS.get(emotion, Color.WHITE)
 	emotion_label.text = "%s %s (%.0f%%)" % [icon, emotion.capitalize(), intensity * 100.0]
 	emotion_label.add_theme_color_override("font_color", color)
+
+	# 感情強度に応じたフォントサイズ（弱→小、強→大）
+	var font_size: int = 18
+	if intensity >= 0.8:
+		font_size = 26
+	elif intensity >= 0.5:
+		font_size = 22
+	emotion_label.add_theme_font_size_override("font_size", font_size)
 
 	# 感情変化時にラベルをパルスさせる
 	if intensity > 0.4:
@@ -663,7 +900,7 @@ func _on_conversation_message(pet_id: int, message: String, metadata: Dictionary
 
 func _on_conversation_ended(participants: Array, summary: String) -> void:
 	# 会話終了時のサマリー通知
-	_show_language_toast("🗣️ %s" % summary, Color(0.5, 0.7, 0.9))
+	_show_language_toast("[talk] %s" % summary, Color(0.5, 0.7, 0.9))
 
 	# イベント会話トリガー: マイルストーン（10会話ごと）
 	if GameManager.instance and GameManager.instance.a2a_system:
@@ -678,7 +915,7 @@ func _on_conversation_ended(participants: Array, summary: String) -> void:
 func _on_word_invented(word_data: Dictionary) -> void:
 	var ai_term: String = word_data.get("ai_term", "???")
 	var human_word: String = word_data.get("human_word", "???")
-	_show_language_toast("✨ New word: %s = '%s'" % [ai_term, human_word], Color(0.7, 0.6, 1.0))
+	_show_language_toast("New word: %s = '%s'" % [ai_term, human_word], Color(0.7, 0.6, 1.0))
 
 	# イベント会話トリガー: 新語発明
 	if GameManager.instance and GameManager.instance.a2a_system:
@@ -686,11 +923,11 @@ func _on_word_invented(word_data: Dictionary) -> void:
 
 
 func _on_language_stage_up(new_stage: int, stage_name: String) -> void:
-	_show_language_toast("🎉 Language Stage %d: %s!" % [new_stage + 1, stage_name], Color(1.0, 0.85, 0.3))
+	_show_language_toast("Language Stage %d: %s!" % [new_stage + 1, stage_name], Color(1.0, 0.85, 0.3))
 
 
 func _on_suffix_created(suffix: String, _context: String, _reason: String) -> void:
-	_show_language_toast("🔤 New suffix: %s" % suffix, Color(0.5, 0.8, 0.5))
+	_show_language_toast("New suffix: %s" % suffix, Color(0.5, 0.8, 0.5))
 
 
 func _on_relationship_changed(pet1_id: int, pet2_id: int, new_type: String) -> void:
@@ -704,10 +941,10 @@ func _on_relationship_changed(pet1_id: int, pet2_id: int, new_type: String) -> v
 			name2 = GameManager.instance.pets[pet2_id].pet_name
 
 	var rel_icons: Dictionary = {
-		"strangers": "👤", "acquaintances": "🤝", "friends": "💚",
-		"close_friends": "💛", "rivals": "⚔", "best_friends": "💎",
+		"strangers": "[?]", "acquaintances": "[~]", "friends": "[+]",
+		"close_friends": "[++]", "rivals": "[vs]", "best_friends": "[*]",
 	}
-	var icon: String = rel_icons.get(new_type, "🤝")
+	var icon: String = rel_icons.get(new_type, "[~]")
 	_show_language_toast(
 		"%s %s & %s are now %s!" % [icon, name1, name2, new_type.replace("_", " ")],
 		Color(0.7, 0.8, 0.6),
@@ -726,7 +963,7 @@ func _on_word_taught(speaker_id: int, listener_id: int, words: Array[String]) ->
 
 	var words_str: String = ", ".join(words.map(func(w: String) -> String: return "'%s'" % w))
 	_show_language_toast(
-		"📚 %s taught %s: %s" % [speaker_name, listener_name, words_str],
+		"%s taught %s: %s" % [speaker_name, listener_name, words_str],
 		Color(0.6, 0.8, 0.5),
 	)
 
@@ -998,44 +1235,67 @@ func _on_petbook_back() -> void:
 # ========================================================
 
 func _apply_ui_theme() -> void:
-	# 背景グラデーション色
+	# 背景
 	var bg: ColorRect = $Background
 	bg.color = UI_BG
 
-	# パネルスタイル
+	# --- Minimal UI: ペットが主役、UIは空気 ---
+	# 不要な要素を非表示（ノードは維持 — 内部更新は継続）
+	stage_label.visible = false
+	emotion_label.visible = false
+	condition_label.visible = false
+	clock_label.visible = false
+	$UIPanel/VBox/StatsBar.visible = true
+	$UIPanel/VBox/StatsBar2.visible = true
+	$UIPanel/VBox/NavButtons.visible = false
+	if _personality_badge:
+		_personality_badge.visible = false
+
+	# パネルスタイル — 薄く、邪魔にならない
 	var panel_style: StyleBoxFlat = StyleBoxFlat.new()
-	panel_style.bg_color = UI_PANEL_BG
-	panel_style.corner_radius_top_left = 24
-	panel_style.corner_radius_top_right = 24
-	panel_style.content_margin_left = 16
-	panel_style.content_margin_right = 16
-	panel_style.content_margin_top = 12
+	panel_style.bg_color = Color(0.08, 0.10, 0.18, 0.92)
+	panel_style.corner_radius_top_left = 20
+	panel_style.corner_radius_top_right = 20
+	panel_style.content_margin_left = 20
+	panel_style.content_margin_right = 20
+	panel_style.content_margin_top = 10
 	panel_style.content_margin_bottom = 8
 	$UIPanel.add_theme_stylebox_override("panel", panel_style)
 
-	# ボタンスタイリング
-	_style_action_button(feed_button, UI_FEED_COLOR, "🍖 Feed")
-	_style_action_button(pet_button, UI_PET_COLOR, "🤚 Pet")
-	_style_action_button(play_button, UI_PLAY_COLOR, "⚽ Play")
-	_style_action_button(chat_button, Color(0.4, 0.65, 0.85), "💬 Chat")
-	_style_action_button(petbook_button, UI_BOOK_COLOR, "📱 Book")
-
-	# ナビボタン
-	_style_nav_button(pets_button, "🐾 Pets")
-	_style_nav_button(battle_button, "⚔ Battle")
-	_style_nav_button(settings_button, "⚙ Settings")
-	_style_nav_button(culture_button, "🎉 Culture")
-	_style_mute_button()
-
-	# ラベルスタイリング
-	emotion_label.add_theme_font_size_override("font_size", 20)
-	emotion_label.add_theme_color_override("font_color", Color(0.8, 0.85, 0.9))
-
-	pet_name_label.add_theme_font_size_override("font_size", 22)
+	# ペット名 — 大きく、左寄せ
+	pet_name_label.add_theme_font_size_override("font_size", 24)
 	pet_name_label.add_theme_color_override("font_color", Color(0.95, 0.95, 1.0))
 	pet_name_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 
-	# スタッツバーのスタイル
+	# ステータスライン（stage_labelを再利用 — 見える位置に戻す）
+	# TopRowの中にstage_label的な情報を表示するため、clock_labelを再利用
+	clock_label.visible = true
+	clock_label.add_theme_font_size_override("font_size", 13)
+	clock_label.add_theme_color_override("font_color", Color(0.6, 0.65, 0.75))
+	clock_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+
+	# アクションボタン — 3つ + Menu
+	pet_button.visible = false
+	petbook_button.visible = false
+	_style_action_button(feed_button, UI_FEED_COLOR, "Feed")
+	_style_action_button(play_button, UI_PLAY_COLOR, "Play")
+	# Chat → Battle に差し替え（コアループ: Feed→Play→Battle）
+	_style_action_button(chat_button, Color(0.8, 0.5, 0.4), "Battle")
+
+	# Menu ボタンを ActionButtons に追加
+	if not menu_button:
+		menu_button = Button.new()
+		menu_button.custom_minimum_size = Vector2(80, 44)
+		$UIPanel/VBox/ActionButtons.add_child(menu_button)
+		menu_button.pressed.connect(_on_menu_pressed)
+	_style_action_button(menu_button, Color(0.45, 0.45, 0.55), "Menu")
+
+	# NavButtons Row 2 も非表示
+	var nav2: Node = $UIPanel/VBox.find_child("NavButtons2", false)
+	if nav2:
+		nav2.visible = false
+
+	# 非表示ボタンのスタイルは不要だがクラッシュ防止
 	_style_progress_bar(hunger_bar, Color(0.35, 0.8, 0.45))
 	_style_progress_bar(health_bar, Color(0.9, 0.35, 0.35))
 	_style_progress_bar(energy_bar, Color(0.95, 0.75, 0.2))
@@ -1113,7 +1373,7 @@ func _style_progress_bar(bar: ProgressBar, fill_color: Color) -> void:
 # Stage & Age Display
 # ========================================================
 
-const STAGE_ICONS: Array = ["🥚", "🐣", "🐥", "🐾", "🐺", "👑"]
+const STAGE_ICONS: Array = ["o", ".", "v", "~", "w", "^"]
 const STAGE_NAMES: Array = ["Egg", "Baby", "Child", "Teen", "Adult", "Elder"]
 
 func _update_stage_display() -> void:
@@ -1166,6 +1426,9 @@ func _update_cooldowns(delta: float) -> void:
 # ========================================================
 
 func _update_sleep_state() -> void:
+	# 操作で起こされた場合は _wake_cooldown 中は再入眠しない
+	if _wake_cooldown > 0.0:
+		return
 	var should_sleep: bool = _day_night != null and _day_night.is_sleepy_time()
 	if should_sleep != _pet_sleeping:
 		_pet_sleeping = should_sleep
@@ -1173,6 +1436,15 @@ func _update_sleep_state() -> void:
 			_show_sleep_indicator()
 		else:
 			_hide_sleep_indicator()
+
+
+func _wake_pet() -> void:
+	if not _pet_sleeping:
+		return
+	_pet_sleeping = false
+	_wake_cooldown = 60.0  # 60秒間は再入眠しない
+	_hide_sleep_indicator()
+	_spawn_floating_text("*yawn* ...!", Color(0.8, 0.8, 0.6))
 
 
 func _show_sleep_indicator() -> void:
@@ -1280,8 +1552,7 @@ func _on_pet_stroked(stroke_quality: float) -> void:
 	if not current_pet or not current_pet.is_alive:
 		return
 	if _pet_sleeping:
-		_spawn_floating_text("Zzz... (sleeping)", Color(0.5, 0.5, 0.7))
-		return
+		_wake_pet()
 
 	# SFX
 	if _sfx:
@@ -1302,11 +1573,11 @@ func _on_pet_stroked(stroke_quality: float) -> void:
 
 	# フィードバックテキスト
 	if stroke_quality > 0.8:
-		_spawn_floating_text("💕 Love it!", Color(1.0, 0.5, 0.65))
+		_spawn_floating_text("Love it!", Color(1.0, 0.5, 0.65))
 	elif stroke_quality > 0.5:
-		_spawn_floating_text("♥ Nice pet!", UI_PET_COLOR)
+		_spawn_floating_text("Nice pet!", UI_PET_COLOR)
 	else:
-		_spawn_floating_text("♥", Color(1.0, 0.7, 0.8, 0.7))
+		_spawn_floating_text("<3", Color(1.0, 0.7, 0.8, 0.7))
 
 
 # ========================================================
@@ -1314,11 +1585,11 @@ func _on_pet_stroked(stroke_quality: float) -> void:
 # ========================================================
 
 const CONDITION_CONFIG: Dictionary = {
-	"excellent": {"text": "✨ Excellent", "color": Color(0.4, 0.9, 0.5)},
-	"good": {"text": "😊 Good", "color": Color(0.5, 0.8, 0.4)},
-	"fair": {"text": "😐 Fair", "color": Color(0.8, 0.75, 0.3)},
-	"poor": {"text": "😟 Poor", "color": Color(0.9, 0.5, 0.3)},
-	"critical": {"text": "🚨 Critical!", "color": Color(0.9, 0.3, 0.3)},
+	"excellent": {"text": "++ Excellent", "color": Color(0.4, 0.9, 0.5)},
+	"good": {"text": "+ Good", "color": Color(0.5, 0.8, 0.4)},
+	"fair": {"text": "= Fair", "color": Color(0.8, 0.75, 0.3)},
+	"poor": {"text": "- Poor", "color": Color(0.9, 0.5, 0.3)},
+	"critical": {"text": "!! Critical!", "color": Color(0.9, 0.3, 0.3)},
 }
 
 func _update_condition_label() -> void:
@@ -1344,7 +1615,7 @@ func _update_clock() -> void:
 	var minute: int = dt.get("minute", 0)
 
 	# 昼夜アイコン
-	var time_icon: String = "☀" if hour >= 6 and hour < 18 else "🌙"
+	var time_icon: String = "day" if hour >= 6 and hour < 18 else "nite"
 	clock_label.text = "%s %02d:%02d" % [time_icon, hour, minute]
 	clock_label.add_theme_font_size_override("font_size", 12)
 
@@ -1364,12 +1635,12 @@ func _on_mute_pressed() -> void:
 	_animate_button(mute_button)
 
 	if _is_muted:
-		mute_button.text = "🔇"
+		mute_button.text = "Mute"
 		AudioServer.set_bus_mute(0, true)
 		if _bgm:
 			_bgm.stop()
 	else:
-		mute_button.text = "🔊"
+		mute_button.text = "Sound"
 		AudioServer.set_bus_mute(0, false)
 		if _bgm:
 			_bgm.start()
@@ -1390,6 +1661,168 @@ func _style_mute_button() -> void:
 	style.corner_radius_bottom_right = 8
 	mute_button.add_theme_stylebox_override("normal", style)
 	mute_button.add_theme_font_size_override("font_size", 16)
+
+
+# ========================================================
+# Menu Overlay — 全サブ機能をここに集約
+# ========================================================
+
+func _on_menu_pressed() -> void:
+	if _sfx:
+		_sfx.play(SfxManager.SfxType.TAP)
+	if _menu_overlay:
+		_close_menu()
+	else:
+		_open_menu()
+
+
+func _open_menu() -> void:
+	_menu_overlay = Control.new()
+	_menu_overlay.set_anchors_preset(Control.PRESET_FULL_RECT)
+
+	# 半透明背景
+	var bg_rect: ColorRect = ColorRect.new()
+	bg_rect.set_anchors_preset(Control.PRESET_FULL_RECT)
+	bg_rect.color = Color(0.0, 0.0, 0.0, 0.7)
+	_menu_overlay.add_child(bg_rect)
+
+	# 背景タップで閉じる
+	bg_rect.gui_input.connect(func(ev: InputEvent) -> void:
+		if ev is InputEventMouseButton and ev.pressed:
+			_close_menu()
+	)
+	bg_rect.mouse_filter = Control.MOUSE_FILTER_STOP
+
+	# メニューパネル
+	var panel: PanelContainer = PanelContainer.new()
+	panel.set_anchors_preset(Control.PRESET_CENTER)
+	panel.anchor_left = 0.08
+	panel.anchor_right = 0.92
+	panel.anchor_top = 0.2
+	panel.anchor_bottom = 0.8
+	panel.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	panel.grow_vertical = Control.GROW_DIRECTION_BOTH
+	var panel_style: StyleBoxFlat = StyleBoxFlat.new()
+	panel_style.bg_color = Color(0.1, 0.12, 0.2, 0.95)
+	panel_style.corner_radius_top_left = 16
+	panel_style.corner_radius_top_right = 16
+	panel_style.corner_radius_bottom_left = 16
+	panel_style.corner_radius_bottom_right = 16
+	panel_style.content_margin_left = 16
+	panel_style.content_margin_right = 16
+	panel_style.content_margin_top = 16
+	panel_style.content_margin_bottom = 16
+	panel.add_theme_stylebox_override("panel", panel_style)
+	_menu_overlay.add_child(panel)
+
+	var vbox: VBoxContainer = VBoxContainer.new()
+	vbox.add_theme_constant_override("separation", 12)
+	panel.add_child(vbox)
+
+	# タイトル
+	var title: Label = Label.new()
+	title.text = "Menu"
+	title.add_theme_font_size_override("font_size", 22)
+	title.add_theme_color_override("font_color", Color(0.9, 0.9, 1.0))
+	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	vbox.add_child(title)
+
+	# ステータスサマリー
+	if current_pet:
+		var stats_line: Label = Label.new()
+		var h: int = int(current_pet.stats.hunger * 100)
+		var hp: int = int(current_pet.stats.health * 100)
+		var en: int = int(current_pet.stats.energy * 100)
+		var af: int = int(current_pet.stats.affection * 100)
+		stats_line.text = "Food %d%%  Life %d%%  Energy %d%%  Bond %d%%" % [h, hp, en, af]
+		stats_line.add_theme_font_size_override("font_size", 12)
+		stats_line.add_theme_color_override("font_color", Color(0.5, 0.6, 0.7))
+		stats_line.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		stats_line.autowrap_mode = TextServer.AUTOWRAP_WORD
+		vbox.add_child(stats_line)
+
+	# ボタングリッド
+	var grid: GridContainer = GridContainer.new()
+	grid.columns = 3
+	grid.add_theme_constant_override("h_separation", 8)
+	grid.add_theme_constant_override("v_separation", 8)
+	vbox.add_child(grid)
+
+	# メニュー項目定義
+	var items: Array[Dictionary] = [
+		{"label": "Talk", "color": Color(0.4, 0.65, 0.85), "action": "_on_chat_pressed"},
+		{"label": "Pet", "color": UI_PET_COLOR, "action": "_on_pet_pressed_menu"},
+		{"label": "Book", "color": UI_BOOK_COLOR, "action": "_on_petbook_pressed"},
+		{"label": "Pets", "color": Color(0.5, 0.7, 0.5), "action": "_on_pets_pressed"},
+		{"label": "Dict", "color": Color(0.5, 0.6, 0.8), "action": "_on_dict_pressed"},
+		{"label": "Trophy", "color": Color(0.85, 0.75, 0.3), "action": "_on_achievement_pressed"},
+		{"label": "Culture", "color": Color(0.7, 0.5, 0.8), "action": "_on_culture_pressed"},
+		{"label": "Network", "color": Color(0.4, 0.7, 0.7), "action": "_on_network_pressed"},
+		{"label": "Sound", "color": Color(0.5, 0.55, 0.65), "action": "_on_mute_pressed"},
+		{"label": "Env", "color": Color(0.4, 0.6, 0.5), "action": "_on_env_pressed"},
+		{"label": "Settings", "color": Color(0.5, 0.5, 0.6), "action": "_on_settings_pressed"},
+		{"label": "Close", "color": Color(0.4, 0.4, 0.45), "action": "_close_menu_action"},
+	]
+
+	for item: Dictionary in items:
+		var btn: Button = Button.new()
+		btn.text = item["label"]
+		btn.custom_minimum_size = Vector2(0, 48)
+		btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		var btn_style: StyleBoxFlat = StyleBoxFlat.new()
+		btn_style.bg_color = item["color"].darkened(0.35)
+		btn_style.corner_radius_top_left = 10
+		btn_style.corner_radius_top_right = 10
+		btn_style.corner_radius_bottom_left = 10
+		btn_style.corner_radius_bottom_right = 10
+		btn.add_theme_stylebox_override("normal", btn_style)
+		var hover: StyleBoxFlat = btn_style.duplicate()
+		hover.bg_color = item["color"].darkened(0.15)
+		btn.add_theme_stylebox_override("hover", hover)
+		btn.add_theme_color_override("font_color", Color.WHITE)
+		btn.add_theme_font_size_override("font_size", 15)
+		var action_name: String = item["action"]
+		btn.pressed.connect(func() -> void: _menu_action(action_name))
+		grid.add_child(btn)
+
+	add_child(_menu_overlay)
+
+
+func _menu_action(action_name: String) -> void:
+	_close_menu()
+	match action_name:
+		"_on_chat_pressed":
+			_on_chat_pressed()
+		"_on_pet_pressed_menu":
+			_on_pet_pressed()
+		"_on_petbook_pressed":
+			_on_petbook_pressed()
+		"_on_pets_pressed":
+			_on_pets_pressed()
+		"_on_dict_pressed":
+			_on_dict_pressed()
+		"_on_battle_pressed":
+			_on_battle_pressed()
+		"_on_achievement_pressed":
+			_on_achievement_pressed()
+		"_on_culture_pressed":
+			_on_culture_pressed()
+		"_on_network_pressed":
+			_on_network_pressed()
+		"_on_mute_pressed":
+			_on_mute_pressed()
+		"_on_env_pressed":
+			_on_env_pressed()
+		"_on_settings_pressed":
+			_on_settings_pressed()
+		"_close_menu_action":
+			pass  # Already closed above
+
+
+func _close_menu() -> void:
+	if _menu_overlay:
+		_menu_overlay.queue_free()
+		_menu_overlay = null
 
 
 # ========================================================
@@ -1425,14 +1858,21 @@ func _perform_auto_save() -> void:
 func _show_save_indicator() -> void:
 	if not save_indicator:
 		return
-	save_indicator.text = "💾"
-	save_indicator.add_theme_font_size_override("font_size", 14)
-	save_indicator.add_theme_color_override("font_color", Color(0.5, 0.8, 0.5, 0.9))
+
+	# 感情に応じたペットの一言を表示（シムシティ4方式）
+	var emotion: String = _get_dominant_emotion()
+	var messages: Array = SAVE_MESSAGES.get(emotion, SAVE_MESSAGES["neutral"])
+	var msg: String = messages[randi() % messages.size()]
+	var emotion_color: Color = EMOTION_COLORS.get(emotion, Color(0.7, 0.75, 0.8))
+
+	save_indicator.text = "[save] %s" % msg
+	save_indicator.add_theme_font_size_override("font_size", 13)
+	save_indicator.add_theme_color_override("font_color", emotion_color.lightened(0.3))
 	save_indicator.modulate.a = 1.0
 
 	var tween: Tween = create_tween()
-	tween.tween_interval(1.5)
-	tween.tween_property(save_indicator, "modulate:a", 0.0, 0.5)
+	tween.tween_interval(2.5)
+	tween.tween_property(save_indicator, "modulate:a", 0.0, 0.8)
 	tween.tween_callback(func() -> void: save_indicator.text = "")
 
 

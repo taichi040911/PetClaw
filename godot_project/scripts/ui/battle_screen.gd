@@ -48,6 +48,7 @@ var _result_panel: PanelContainer
 var _result_label: Label
 var _pet1_select: OptionButton
 var _pet2_select: OptionButton
+var _cpu_opponent: PetEntity = null  # Wild opponent for solo play
 
 # === Score Bars ===
 var _pet1_score_bars: Dictionary = {}  # category → ProgressBar
@@ -447,8 +448,42 @@ func _populate_pet_selectors() -> void:
 		_pet2_select.selected = 1
 		_pet2 = alive_pets[1]
 		_update_pet_card(_pet2, _pet2_name_label, _pet2_info_label, _pet2_record_label)
+	else:
+		# Solo play: create CPU wild opponent
+		_cpu_opponent = _create_cpu_opponent()
+		_pet2_select.add_item(_cpu_opponent.pet_name, _cpu_opponent.pet_id)
+		var cpu_idx: int = _pet2_select.item_count - 1
+		_pet2_select.selected = cpu_idx
+		_pet2 = _cpu_opponent
+		_update_pet_card(_pet2, _pet2_name_label, _pet2_info_label, _pet2_record_label)
 
 	_update_start_button_state()
+
+
+func _create_cpu_opponent() -> PetEntity:
+	var cpu: PetEntity = PetEntity.new()
+	cpu.pet_id = -1
+	var wild_names: Array[String] = [
+		"Wild Piku", "Stray Mochi", "Feral Neko", "Shadow Kuro",
+		"Rogue Tama", "Wild Hoshi", "Lone Sora", "Drifter Kai",
+	]
+	cpu.pet_name = wild_names[randi() % wild_names.size()]
+	cpu.is_alive = true
+	cpu.evolution_stage = clampi((_pet1.evolution_stage if _pet1 else 1), 1, 4)
+	cpu.age = randf_range(2.0, 48.0)
+	# Randomize personality for variety
+	for trait_key: String in cpu.personality:
+		cpu.personality[trait_key] = randf_range(0.2, 0.8)
+	# Set emotions
+	var emotion_keys: Array = cpu.emotions.keys()
+	cpu.emotions[emotion_keys[randi() % emotion_keys.size()]] = randf_range(0.3, 0.7)
+	# Give decent stats
+	cpu.stats.hunger = randf_range(0.5, 1.0)
+	cpu.stats.health = randf_range(0.6, 1.0)
+	cpu.stats.energy = randf_range(0.5, 1.0)
+	cpu.stats.affection = randf_range(0.1, 0.5)
+	add_child(cpu)  # Add to tree so it processes
+	return cpu
 
 
 func _on_pet1_selected(index: int) -> void:
@@ -461,9 +496,11 @@ func _on_pet1_selected(index: int) -> void:
 
 func _on_pet2_selected(index: int) -> void:
 	var pet_id: int = _pet2_select.get_item_id(index)
-	if GameManager.instance and GameManager.instance.pets.has(pet_id):
+	if pet_id == -1 and _cpu_opponent:
+		_pet2 = _cpu_opponent
+	elif GameManager.instance and GameManager.instance.pets.has(pet_id):
 		_pet2 = GameManager.instance.pets[pet_id]
-		_update_pet_card(_pet2, _pet2_name_label, _pet2_info_label, _pet2_record_label)
+	_update_pet_card(_pet2, _pet2_name_label, _pet2_info_label, _pet2_record_label)
 	_update_start_button_state()
 
 

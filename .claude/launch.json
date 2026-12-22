@@ -4,7 +4,7 @@
     {
       "name": "PetClaw Web Export (HTML5 Game)",
       "runtimeExecutable": "python3",
-      "runtimeArgs": ["-m", "http.server", "8000", "--directory", "godot_project/export/web"],
+      "runtimeArgs": ["-m", "http.server", "8000", "--directory", "exports/web"],
       "port": 8000
     },
     {
