@@ -10,7 +10,7 @@ var _pet: PetEntity
 
 
 func _ready() -> void:
-	set_anchors_preset(PRESET_FULL_RECT)
+	set_anchors_and_offsets_preset(PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_STOP
 
 	# 半透明オーバーレイ
@@ -57,10 +57,14 @@ func _ready() -> void:
 	tween.tween_property(_panel, "scale", Vector2(1.0, 1.0), 0.2).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_BACK)
 	tween.tween_property(_panel, "modulate:a", 1.0, 0.15)
 
+	# 呼び出し側は add_child より先に setup() するので、中身はここで作る
+	_build_content()
+
 
 func setup(pet: PetEntity) -> void:
 	_pet = pet
-	_build_content()
+	if is_node_ready():
+		_build_content()
 
 
 func _build_content() -> void:

@@ -56,7 +56,7 @@ var _pet2_score_bars: Dictionary = {}
 
 
 func _ready() -> void:
-	set_anchors_preset(PRESET_FULL_RECT)
+	set_anchors_and_offsets_preset(PRESET_FULL_RECT)
 	_build_ui()
 	_populate_pet_selectors()
 	_connect_battle_signals()

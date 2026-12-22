@@ -17,7 +17,7 @@ const FADE_OUT_DURATION: float = 0.4
 
 
 func _ready() -> void:
-	set_anchors_preset(PRESET_FULL_RECT)
+	set_anchors_and_offsets_preset(PRESET_FULL_RECT)
 	modulate.a = 0.0
 	_build_ui()
 	_play_animation()

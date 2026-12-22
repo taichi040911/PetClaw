@@ -46,6 +46,7 @@ var _active_pet_id: int = -1
 
 
 func _ready() -> void:
+	set_anchors_and_offsets_preset(PRESET_FULL_RECT)
 	_detect_active_pet()
 	_build_ui()
 	_populate_pet_list()

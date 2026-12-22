@@ -35,7 +35,7 @@ func _ready() -> void:
 		tutorial_completed.emit()
 		queue_free()
 		return
-	set_anchors_preset(PRESET_FULL_RECT)
+	set_anchors_and_offsets_preset(PRESET_FULL_RECT)
 	_build_ui()
 	_show_step(0)
 

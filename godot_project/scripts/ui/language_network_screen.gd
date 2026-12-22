@@ -56,6 +56,7 @@ var _graph_area: Control  # Custom draw node for the network
 
 
 func _ready() -> void:
+	set_anchors_and_offsets_preset(PRESET_FULL_RECT)
 	_build_ui()
 	_gather_data()
 	_calculate_layout()

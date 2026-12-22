@@ -25,6 +25,7 @@ var _grid: GridContainer
 
 
 func _ready() -> void:
+	set_anchors_and_offsets_preset(PRESET_FULL_RECT)
 	_build_ui()
 
 

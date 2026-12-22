@@ -20,7 +20,7 @@ var _thread_containers: Dictionary = {}  # conversation_id -> VBoxContainer (mes
 
 
 func _ready() -> void:
-	set_anchors_preset(PRESET_FULL_RECT)
+	set_anchors_and_offsets_preset(PRESET_FULL_RECT)
 	_build_ui()
 
 

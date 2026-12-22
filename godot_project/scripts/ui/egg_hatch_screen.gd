@@ -8,7 +8,7 @@ signal hatch_completed(pet: PetEntity)
 
 # === UI ===
 var _egg_container: Control
-var _egg_body: ColorRect
+var _egg_body: TextureRect
 var _crack_lines: Array[ColorRect] = []
 var _instruction_label: Label
 var _tap_counter_label: Label
@@ -31,6 +31,7 @@ const BG_COLOR: Color = Color(0.06, 0.07, 0.14)
 
 
 func _ready() -> void:
+	set_anchors_and_offsets_preset(PRESET_FULL_RECT)
 	_build_ui()
 
 
@@ -85,6 +86,8 @@ func _build_ui() -> void:
 	_egg_container = Control.new()
 	_egg_container.custom_minimum_size = Vector2(140, 180)
 	_egg_container.pivot_offset = Vector2(70, 90)
+	# 卵そのものへのタップを画面本体（_gui_input）まで通す。既定の STOP だと卵を押しても何も起きない
+	_egg_container.mouse_filter = Control.MOUSE_FILTER_PASS
 	egg_center.add_child(_egg_container)
 
 	# 卵本体（ピクセルアートスプライト）
@@ -97,12 +100,8 @@ func _build_ui() -> void:
 	egg_sprite.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	egg_sprite.mouse_filter = Control.MOUSE_FILTER_PASS
 	_egg_container.add_child(egg_sprite)
-	# _egg_body参照を保持（色変更アニメーション用）
-	_egg_body = ColorRect.new()
-	_egg_body.custom_minimum_size = Vector2(120, 160)
-	_egg_body.color = Color(1, 1, 1, 0)
-	_egg_body.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_egg_container.add_child(_egg_body)
+	# 色変更アニメーションは卵の絵そのものを明るくする（四角を重ねると卵が隠れてしまう）
+	_egg_body = egg_sprite
 
 	# ヒビ線（最初は非表示）
 	for i: int in range(5):
@@ -248,7 +247,7 @@ func _on_egg_tapped() -> void:
 		_egg_container.position.x, 0.04)
 
 	# 卵の色が段階的に明るく
-	_egg_body.color = EGG_COLOR.lerp(Color(1.0, 1.0, 0.8), _hatch_progress * 0.5)
+	_egg_body.modulate = Color.WHITE.lerp(Color(1.35, 1.35, 1.25), _hatch_progress)
 
 	# タップカウンター更新
 	var dots: String = ""
@@ -291,7 +290,7 @@ func _start_hatch_animation() -> void:
 		_egg_container.position.x, 0.03)
 
 	# 卵が白く光る
-	tween.tween_property(_egg_body, "color", Color(1.0, 1.0, 0.9), 0.3)
+	tween.tween_property(_egg_body, "modulate", Color(3.0, 3.0, 2.8), 0.3)
 
 	# 画面フラッシュ
 	var flash: ColorRect = ColorRect.new()
@@ -355,11 +354,12 @@ func _on_confirm_name() -> void:
 		if GameManager.instance:
 			GameManager.instance.register_pet(new_pet)
 			if GameManager.instance.emotion_system:
+				# 第1引数は PetEntity（番号を渡すと実行時エラーになり、この先の hatch_completed まで届かない）
 				GameManager.instance.emotion_system.stimulate(
-					new_pet.pet_id, "joy", 0.5
+					new_pet, "joy", 0.5
 				)
 				GameManager.instance.emotion_system.stimulate(
-					new_pet.pet_id, "curiosity", 0.3
+					new_pet, "excitement", 0.3
 				)
 
 		hatch_completed.emit(new_pet)

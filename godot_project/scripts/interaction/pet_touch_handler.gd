@@ -35,8 +35,14 @@ var _wiggle_target: Node2D  ## VisualBridge を wiggle させる参照
 
 func _ready() -> void:
 	# フルスクリーンで入力を受ける透明オーバーレイ
-	set_anchors_preset(PRESET_FULL_RECT)
-	mouse_filter = Control.MOUSE_FILTER_PASS  # 下のノードにも伝搬
+	set_anchors_and_offsets_preset(PRESET_FULL_RECT)
+	mouse_filter = Control.MOUSE_FILTER_PASS
+
+
+## ペットの近く（またはなでている最中）だけ入力を受ける。
+## 画面全体で受けると、下にあるボタンが押せなくなる
+func _has_point(point: Vector2) -> bool:
+	return _is_dragging or _is_near_pet(point)
 
 
 func setup(pet_center: Vector2, wiggle_node: Node2D = null) -> void:
@@ -87,8 +93,13 @@ func _process(delta: float) -> void:
 	if _is_dragging:
 		_heart_timer += delta
 
-	# 死んだハートを掃除
-	_hearts = _hearts.filter(func(h: Label) -> bool: return is_instance_valid(h))
+	# 消えたハートを一覧から外す（消えた後の物は Label 型として受け取れないので Variant で見る）
+	if not _hearts.is_empty():
+		var alive: Array[Label] = []
+		for h: Variant in _hearts:
+			if is_instance_valid(h):
+				alive.append(h)
+		_hearts = alive
 
 
 func _start_drag(pos: Vector2) -> void:
@@ -172,14 +183,11 @@ func _calculate_stroke_quality() -> float:
 
 
 func _is_near_pet(pos: Vector2) -> bool:
-	## ペット付近かどうか判定（SubViewportContainer内の座標系）
-	# PetAreaの範囲内（上部62%画面）で中心付近
-	var screen_height: float = get_viewport_rect().size.y
-	if pos.y > screen_height * 0.62:
-		return false  # UIパネル領域
-
-	# ペット中心からの距離
-	var center: Vector2 = Vector2(get_viewport_rect().size.x * 0.5, screen_height * 0.32)
+	## ペット付近かどうか判定（PetArea は画面の左上 (0,0) から始まるので、SubViewport 内の座標がそのまま使える）
+	# ペットは動き回るので、いま表示されている位置を見る。分からない時だけ設定値を使う
+	var center: Vector2 = _pet_center
+	if is_instance_valid(_wiggle_target) and _wiggle_target.is_inside_tree():
+		center = _wiggle_target.global_position
 	return pos.distance_to(center) < PET_HIT_RADIUS
 
 

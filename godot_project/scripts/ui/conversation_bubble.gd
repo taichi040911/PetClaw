@@ -10,6 +10,8 @@ var _bubble_container: VBoxContainer
 var _messages: Array[Dictionary] = []  # {pet_name, text, emotion, is_left}
 var _current_index: int = 0
 var _auto_advance_timer: float = 0.0
+var _is_closing: bool = false
+var _close_tween: Tween
 const AUTO_ADVANCE_DELAY: float = 3.5
 const MAX_VISIBLE_MESSAGES: int = 4
 
@@ -39,7 +41,7 @@ func _on_gui_input(event: InputEvent) -> void:
 
 
 func _build_ui() -> void:
-	set_anchors_preset(PRESET_FULL_RECT)
+	set_anchors_and_offsets_preset(PRESET_FULL_RECT)
 
 	# 半透明背景
 	var overlay: ColorRect = ColorRect.new()
@@ -70,13 +72,19 @@ func _build_ui() -> void:
 
 
 func show_conversation(messages: Array[Dictionary]) -> void:
+	# 閉じかけている途中に次の発言が届いたら、閉じるのをやめて続きを出す
+	if _is_closing and _close_tween:
+		_close_tween.kill()
+		modulate.a = 1.0
+	_is_closing = false
 	_messages = messages
 	_current_index = 0
 	_show_next_message()
 
 
 func _process(delta: float) -> void:
-	if _current_index > 0 and _current_index < _messages.size():
+	# 最後のメッセージのあとも時間を数え、読み終わる頃に閉じる（数えないと画面をふさいだままになる）
+	if _current_index > 0 and not _is_closing:
 		_auto_advance_timer += delta
 		if _auto_advance_timer >= AUTO_ADVANCE_DELAY:
 			_auto_advance_timer = 0.0
@@ -86,9 +94,10 @@ func _process(delta: float) -> void:
 func _show_next_message() -> void:
 	if _current_index >= _messages.size():
 		# 会話終了 — フェードアウト
-		var tween: Tween = create_tween()
-		tween.tween_property(self, "modulate:a", 0.0, 0.5)
-		tween.tween_callback(func() -> void:
+		_is_closing = true
+		_close_tween = create_tween()
+		_close_tween.tween_property(self, "modulate:a", 0.0, 0.5)
+		_close_tween.tween_callback(func() -> void:
 			conversation_display_finished.emit()
 			queue_free()
 		)

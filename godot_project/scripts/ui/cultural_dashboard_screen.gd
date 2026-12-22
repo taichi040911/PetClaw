@@ -40,6 +40,7 @@ var _active_tab: int = 0
 
 
 func _ready() -> void:
+	set_anchors_and_offsets_preset(PRESET_FULL_RECT)
 	_build_ui()
 
 

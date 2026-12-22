@@ -74,7 +74,7 @@ func _build_scene() -> void:
 	# === ParallaxBackground（v2: 3層深度背景） ===
 	var parallax_bg := ParallaxBackground.new()
 	add_child(parallax_bg)
-	parallax_bg.z_index = -20
+	parallax_bg.layer = -20  # ParallaxBackground は CanvasLayer なので z_index は無い
 
 	# Layer 0: 環境シルエット（最奥、動き最小）
 	var layer0 := ParallaxLayer.new()
@@ -181,6 +181,11 @@ func _build_header() -> PanelContainer:
 	var hbox := HBoxContainer.new()
 	hbox.add_theme_constant_override("separation", 12)
 	header.add_child(hbox)
+
+	# 左上の「< Back」（PetBookScreen 側のボタン）と重ならないように空ける
+	var back_space := Control.new()
+	back_space.custom_minimum_size = Vector2(72, 0)
+	hbox.add_child(back_space)
 
 	# ロゴ
 	var logo := Label.new()
@@ -762,10 +767,8 @@ func _get_env_icon_for_pulse(env: String) -> String:
 
 
 func _get_dominant_emotion(pet: PetEntity) -> String:
-	## ペットの支配的感情を取得
-	if not pet.emotion_system:
-		return "calm"
-	var emotions: Dictionary = pet.emotion_system.get_emotions()
+	## ペットの支配的感情を取得（感情の値は PetEntity 自身が持っている）
+	var emotions: Dictionary = pet.emotions
 	var max_val: float = 0.0
 	var max_name: String = "calm"
 	for emo_name in emotions:

@@ -13,6 +13,8 @@ var pet_book_ui: Node  # PetBookUI instance
 
 func _ready() -> void:
 	back_button.pressed.connect(_on_back_pressed)
+	# 入力は後ろにあるノードほど先に届く（z_index は効かない）。本体にふさがれないよう一番後ろへ
+	move_child(back_button, -1)
 
 	# PetBookUI を動的に作成して追加
 	# PetBookUI は _build_scene() で全UIを自動構築する

@@ -25,7 +25,7 @@ func setup(pet_name: String, pet_age: float, cause: String) -> void:
 
 
 func _ready() -> void:
-	set_anchors_preset(PRESET_FULL_RECT)
+	set_anchors_and_offsets_preset(PRESET_FULL_RECT)
 	modulate.a = 0.0  # フェードイン用
 	_build_ui()
 
