@@ -1,5 +1,7 @@
-## AmbientBGM — プロシージャル環境BGM
-## ゆったりしたチップチューンアンビエントをコードで生成
+## AmbientBGM — 環境BGM
+## 同梱した CC0 の曲（assets/audio/bgm）を、時間帯と気分で選んで流す
+## 曲のファイルが無い時は、ゆったりしたチップチューンアンビエントをコードで生成する（以前の方式）
+## 出どころと規約: assets/THIRD_PARTY_ASSETS.md
 ## 時間帯・ペットの感情に応じてトーンが変化
 class_name AmbientBGM
 extends Node
@@ -13,6 +15,13 @@ var _current_mood: String = "neutral"
 
 const SAMPLE_RATE: float = 22050.0
 const LOOP_DURATION: float = 8.0  # 8秒ループ
+
+## 同梱した曲。1曲が終わるたびに、その時の時間帯と気分で選び直す
+const TRACKS: Dictionary = {
+	"day": "res://assets/audio/bgm/main_theme.mp3",
+	"happy": "res://assets/audio/bgm/petbook_theme.mp3",
+	"night": "res://assets/audio/bgm/night_ambient.mp3",
+}
 
 ## 音階定義（ペンタトニックスケール — 不協和音が出にくい）
 const SCALE_NEUTRAL: Array = [262, 294, 330, 392, 440]      # C D E G A
@@ -55,7 +64,26 @@ func _on_loop_finished() -> void:
 		_generate_and_play()
 
 
+## いまの時間帯と気分に合う曲の名前
+func pick_track() -> String:
+	if DayNightCycle.instance and DayNightCycle.instance.is_sleepy_time():
+		return "night"
+	if _current_mood == "sadness" or _current_mood == "fear":
+		return "night"
+	if _current_mood == "joy" or _current_mood == "excitement":
+		return "happy"
+	return "day"
+
+
 func _generate_and_play() -> void:
+	var path: String = TRACKS[pick_track()]
+	if ResourceLoader.exists(path):
+		_player.stream = load(path) as AudioStream
+		_player.volume_db = linear_to_db(_volume * 0.3)
+		_player.play()
+		return
+
+	# ここから下は、曲のファイルが無い時の予備（コードで曲を作る）
 	var samples: PackedFloat32Array = _generate_loop()
 	var wav: AudioStreamWAV = AudioStreamWAV.new()
 	wav.format = AudioStreamWAV.FORMAT_16_BITS

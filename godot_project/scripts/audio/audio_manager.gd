@@ -22,22 +22,22 @@ var is_muted: bool = false
 
 # === BGM Tracks (パスが存在しない場合は無音) ===
 const BGM_PATHS: Dictionary = {
-	"main": "res://assets/audio/bgm/main_theme.ogg",
-	"petbook": "res://assets/audio/bgm/petbook_theme.ogg",
-	"evolution": "res://assets/audio/bgm/evolution_fanfare.ogg",
-	"night": "res://assets/audio/bgm/night_ambient.ogg",
+	"main": "res://assets/audio/bgm/main_theme.mp3",
+	"petbook": "res://assets/audio/bgm/petbook_theme.mp3",
+	"evolution": "res://assets/audio/bgm/evolution_fanfare.mp3",
+	"night": "res://assets/audio/bgm/night_ambient.mp3",
 }
 
 # === SE (効果音) ===
 const SE_PATHS: Dictionary = {
-	"feed": "res://assets/audio/se/feed.wav",
-	"pet": "res://assets/audio/se/pet.wav",
-	"play": "res://assets/audio/se/play.wav",
-	"hatch": "res://assets/audio/se/egg_hatch.wav",
-	"evolve": "res://assets/audio/se/evolve.wav",
-	"death": "res://assets/audio/se/death.wav",
-	"notification": "res://assets/audio/se/notification.wav",
-	"tap": "res://assets/audio/se/tap.wav",
+	"feed": "res://assets/audio/se/feed_1.ogg",
+	"pet": "res://assets/audio/se/pet_1.ogg",
+	"play": "res://assets/audio/se/play_1.ogg",
+	"hatch": "res://assets/audio/se/hatch_1.ogg",
+	"evolve": "res://assets/audio/se/evolve_1.ogg",
+	"death": "res://assets/audio/se/death_1.ogg",
+	"notification": "res://assets/audio/se/level_up_1.ogg",
+	"tap": "res://assets/audio/se/tap_1.ogg",
 }
 
 

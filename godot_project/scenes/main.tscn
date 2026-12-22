@@ -69,7 +69,7 @@ horizontal_alignment = 2
 
 [node name="StageLabel" type="Label" parent="UIPanel/VBox"]
 layout_mode = 2
-text = "Egg · 0h"
+text = "🥚 Egg · 0h"
 horizontal_alignment = 1
 
 [node name="EmotionLabel" type="Label" parent="UIPanel/VBox"]
@@ -89,7 +89,7 @@ theme_override_constants/separation = 12
 
 [node name="HungerIcon" type="Label" parent="UIPanel/VBox/StatsBar"]
 layout_mode = 2
-text = "FD"
+text = "🍖"
 
 [node name="HungerBar" type="ProgressBar" parent="UIPanel/VBox/StatsBar"]
 custom_minimum_size = Vector2(130, 20)
@@ -103,7 +103,7 @@ layout_mode = 2
 
 [node name="HealthIcon" type="Label" parent="UIPanel/VBox/StatsBar"]
 layout_mode = 2
-text = "HP"
+text = "❤️"
 
 [node name="HealthBar" type="ProgressBar" parent="UIPanel/VBox/StatsBar"]
 custom_minimum_size = Vector2(130, 20)
@@ -118,7 +118,7 @@ theme_override_constants/separation = 12
 
 [node name="EnergyIcon" type="Label" parent="UIPanel/VBox/StatsBar2"]
 layout_mode = 2
-text = "EN"
+text = "⚡"
 
 [node name="EnergyBar" type="ProgressBar" parent="UIPanel/VBox/StatsBar2"]
 custom_minimum_size = Vector2(130, 20)
@@ -132,7 +132,7 @@ layout_mode = 2
 
 [node name="AffectionIcon" type="Label" parent="UIPanel/VBox/StatsBar2"]
 layout_mode = 2
-text = "LV"
+text = "💗"
 
 [node name="AffectionBar" type="ProgressBar" parent="UIPanel/VBox/StatsBar2"]
 custom_minimum_size = Vector2(130, 20)
@@ -148,27 +148,27 @@ theme_override_constants/separation = 6
 [node name="FeedButton" type="Button" parent="UIPanel/VBox/ActionButtons"]
 custom_minimum_size = Vector2(80, 44)
 layout_mode = 2
-text = "Feed"
+text = "🍖 Feed"
 
 [node name="PetButton" type="Button" parent="UIPanel/VBox/ActionButtons"]
 custom_minimum_size = Vector2(80, 44)
 layout_mode = 2
-text = "Pet"
+text = "🤚 Pet"
 
 [node name="PlayButton" type="Button" parent="UIPanel/VBox/ActionButtons"]
 custom_minimum_size = Vector2(80, 44)
 layout_mode = 2
-text = "Play"
+text = "⚽ Play"
 
 [node name="ChatButton" type="Button" parent="UIPanel/VBox/ActionButtons"]
 custom_minimum_size = Vector2(80, 44)
 layout_mode = 2
-text = "Chat"
+text = "💬 Chat"
 
 [node name="PetBookButton" type="Button" parent="UIPanel/VBox/ActionButtons"]
 custom_minimum_size = Vector2(80, 44)
 layout_mode = 2
-text = "Book"
+text = "📱 Book"
 
 [node name="NavButtons" type="HBoxContainer" parent="UIPanel/VBox"]
 layout_mode = 2
@@ -178,27 +178,27 @@ theme_override_constants/separation = 6
 [node name="EnvButton" type="Button" parent="UIPanel/VBox/NavButtons"]
 custom_minimum_size = Vector2(44, 32)
 layout_mode = 2
-text = "Env"
+text = "🌍"
 
 [node name="PetsButton" type="Button" parent="UIPanel/VBox/NavButtons"]
 custom_minimum_size = Vector2(52, 32)
 layout_mode = 2
-text = "Pets"
+text = "🐾 Pets"
 
 [node name="MuteButton" type="Button" parent="UIPanel/VBox/NavButtons"]
 custom_minimum_size = Vector2(52, 32)
 layout_mode = 2
-text = "Sound"
+text = "🔊"
 
 [node name="DictButton" type="Button" parent="UIPanel/VBox/NavButtons"]
 custom_minimum_size = Vector2(44, 32)
 layout_mode = 2
-text = "Dict"
+text = "📖 Dict"
 
 [node name="SettingsButton" type="Button" parent="UIPanel/VBox/NavButtons"]
 custom_minimum_size = Vector2(52, 32)
 layout_mode = 2
-text = "Set"
+text = "⚙ Settings"
 
 [node name="SaveIndicator" type="Label" parent="UIPanel/VBox/NavButtons"]
 layout_mode = 2

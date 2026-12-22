@@ -725,7 +725,7 @@ func _create_pulse_row(env_name: String, data: Dictionary) -> VBoxContainer:
 
 	var env_icon: String = _get_env_icon_for_pulse(env_name)
 	var count: int = data["count"]
-	var bar: String = "█".repeat(mini(count, 5)) + "░".repeat(maxi(0, 5 - count))
+	var bar: String = "■".repeat(mini(count, 5)) + "□".repeat(maxi(0, 5 - count))
 
 	var header := Label.new()
 	header.text = "%s %s  %s %d/5" % [env_icon, env_name.capitalize(), bar, mini(count, 5)]
@@ -739,7 +739,7 @@ func _create_pulse_row(env_name: String, data: Dictionary) -> VBoxContainer:
 		var emo_parts: Array[String] = []
 		for emo_name in emotions:
 			var emo_count: int = emotions[emo_name]
-			var emo_bar: String = "█".repeat(mini(emo_count, 3)) + "░".repeat(maxi(0, 3 - emo_count))
+			var emo_bar: String = "■".repeat(mini(emo_count, 3)) + "□".repeat(maxi(0, 3 - emo_count))
 			emo_parts.append("%s %s" % [emo_name, emo_bar])
 		var emo_label := Label.new()
 		emo_label.text = "   %s" % "  ".join(emo_parts)

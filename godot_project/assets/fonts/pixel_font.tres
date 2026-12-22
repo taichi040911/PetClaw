@@ -1,0 +1,9 @@
+[gd_resource type="FontVariation" load_steps=4 format=3]
+
+[ext_resource type="FontFile" path="res://assets/fonts/DotGothic16-Regular.ttf" id="1_body"]
+[ext_resource type="FontFile" path="res://assets/fonts/NotoColorEmoji-PetClaw.ttf" id="2_emoji"]
+[ext_resource type="FontFile" path="res://assets/fonts/NotoSansSymbols2-PetClaw.ttf" id="3_symbols"]
+
+[resource]
+fallbacks = Array[Font]([ExtResource("2_emoji"), ExtResource("3_symbols")])
+base_font = ExtResource("1_body")

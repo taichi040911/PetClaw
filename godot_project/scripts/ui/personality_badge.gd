@@ -5,11 +5,11 @@ extends HBoxContainer
 
 # === Trait Icons & Colors ===
 const TRAIT_CONFIG: Dictionary = {
-	"brave": {"icon": ">", "label": "Brave", "color": Color(0.9, 0.5, 0.3)},
-	"curious": {"icon": "?", "label": "Curious", "color": Color(0.4, 0.8, 0.9)},
-	"calm": {"icon": "~", "label": "Calm", "color": Color(0.5, 0.8, 0.5)},
-	"affectionate": {"icon": "<3", "label": "Loving", "color": Color(0.9, 0.5, 0.65)},
-	"playful": {"icon": "*", "label": "Playful", "color": Color(0.95, 0.8, 0.3)},
+	"brave": {"icon": "🗡", "label": "Brave", "color": Color(0.9, 0.5, 0.3)},
+	"curious": {"icon": "🔍", "label": "Curious", "color": Color(0.4, 0.8, 0.9)},
+	"calm": {"icon": "🌿", "label": "Calm", "color": Color(0.5, 0.8, 0.5)},
+	"affectionate": {"icon": "💕", "label": "Loving", "color": Color(0.9, 0.5, 0.65)},
+	"playful": {"icon": "⭐", "label": "Playful", "color": Color(0.95, 0.8, 0.3)},
 }
 
 var _badges: Array[Control] = []

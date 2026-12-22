@@ -72,12 +72,12 @@ const EMOTION_COLORS: Dictionary = {
 }
 
 const EMOTION_ICONS: Dictionary = {
-	"joy": "*",
-	"love": "<3",
-	"excitement": "!",
-	"sadness": "~",
-	"fear": "?",
-	"neutral": "-",
+	"joy": "☀",
+	"love": "♥",
+	"excitement": "⚡",
+	"sadness": "💧",
+	"fear": "👁",
+	"neutral": "—",
 }
 
 # Save indicator pet messages (per emotion)
@@ -176,9 +176,9 @@ func _ready() -> void:
 	$PetArea.visible = true
 	$UIPanel.visible = true
 
-	# BGM: デフォルトは無音。ユーザーがSoundボタンで明示的にオンにする
+	# 曲（BGM）は、今までどおり Sound ボタンで入れるまで鳴らさない。
+	# 効果音は最初から鳴らす（卵をさわった瞬間に音で返すため。KB98 Phase 3「最初の10秒」）
 	_is_muted = true
-	AudioServer.set_bus_mute(0, true)
 
 	# 背景の星パーティクル追加
 	_add_ambient_stars()
@@ -594,7 +594,7 @@ func _update_ui() -> void:
 		_bgm.set_mood(dominant_emotion)
 
 	# 感情表示（非表示のemotion_labelも更新）
-	var emotion_icon: String = EMOTION_ICONS.get(dominant_emotion, "-")
+	var emotion_icon: String = EMOTION_ICONS.get(dominant_emotion, "—")
 	var emotion_color: Color = EMOTION_COLORS.get(dominant_emotion, Color.WHITE)
 	emotion_label.text = "%s %s" % [emotion_icon, dominant_emotion.capitalize()]
 	emotion_label.add_theme_color_override("font_color", emotion_color)
@@ -693,7 +693,7 @@ func _on_feed_pressed() -> void:
 		_sfx.play(SfxManager.SfxType.FEED)
 	if _pet_sleeping:
 		_wake_pet()
-	_spawn_floating_text("+Feed!", UI_FEED_COLOR)
+	_spawn_floating_text("🍖 +Feed!", UI_FEED_COLOR)
 	_screen_shake(2.0, 0.1)
 	current_pet.stats.evolution_readiness = minf(1.0, current_pet.stats.evolution_readiness + 0.02)
 	# 給餌アニメーション
@@ -720,7 +720,7 @@ func _on_pet_pressed() -> void:
 		_sfx.play(SfxManager.SfxType.PET)
 	if _pet_sleeping:
 		_wake_pet()
-	_spawn_floating_text("+Love!", UI_PET_COLOR)
+	_spawn_floating_text("♥ +Love!", UI_PET_COLOR)
 	current_pet.stats.evolution_readiness = minf(1.0, current_pet.stats.evolution_readiness + 0.01)
 	if GameManager.instance and GameManager.instance.care_system:
 		GameManager.instance.care_system.perform_action(current_pet, "pet")
@@ -782,9 +782,9 @@ func _on_mini_game_finished(score: int, max_score: int) -> void:
 
 	# フィードバック
 	if ratio >= 0.8:
-		_spawn_floating_text("Great! +EVO!", EMOTION_COLORS.get("joy", Color.WHITE))
+		_spawn_floating_text("⭐ Great! +EVO!", EMOTION_COLORS.get("joy", Color.WHITE))
 	elif ratio >= 0.5:
-		_spawn_floating_text("+Fun!", UI_PLAY_COLOR)
+		_spawn_floating_text("⚡ +Fun!", UI_PLAY_COLOR)
 	else:
 		_spawn_floating_text("Good try!", Color(0.6, 0.65, 0.7))
 
@@ -900,7 +900,7 @@ func _on_conversation_message(pet_id: int, message: String, metadata: Dictionary
 
 func _on_conversation_ended(participants: Array, summary: String) -> void:
 	# 会話終了時のサマリー通知
-	_show_language_toast("[talk] %s" % summary, Color(0.5, 0.7, 0.9))
+	_show_language_toast("🗣️ %s" % summary, Color(0.5, 0.7, 0.9))
 
 	# イベント会話トリガー: マイルストーン（10会話ごと）
 	if GameManager.instance and GameManager.instance.a2a_system:
@@ -915,7 +915,7 @@ func _on_conversation_ended(participants: Array, summary: String) -> void:
 func _on_word_invented(word_data: Dictionary) -> void:
 	var ai_term: String = word_data.get("ai_term", "???")
 	var human_word: String = word_data.get("human_word", "???")
-	_show_language_toast("New word: %s = '%s'" % [ai_term, human_word], Color(0.7, 0.6, 1.0))
+	_show_language_toast("✨ New word: %s = '%s'" % [ai_term, human_word], Color(0.7, 0.6, 1.0))
 
 	# イベント会話トリガー: 新語発明
 	if GameManager.instance and GameManager.instance.a2a_system:
@@ -923,11 +923,11 @@ func _on_word_invented(word_data: Dictionary) -> void:
 
 
 func _on_language_stage_up(new_stage: int, stage_name: String) -> void:
-	_show_language_toast("Language Stage %d: %s!" % [new_stage + 1, stage_name], Color(1.0, 0.85, 0.3))
+	_show_language_toast("🎉 Language Stage %d: %s!" % [new_stage + 1, stage_name], Color(1.0, 0.85, 0.3))
 
 
 func _on_suffix_created(suffix: String, _context: String, _reason: String) -> void:
-	_show_language_toast("New suffix: %s" % suffix, Color(0.5, 0.8, 0.5))
+	_show_language_toast("🔤 New suffix: %s" % suffix, Color(0.5, 0.8, 0.5))
 
 
 func _on_relationship_changed(pet1_id: int, pet2_id: int, new_type: String) -> void:
@@ -941,10 +941,10 @@ func _on_relationship_changed(pet1_id: int, pet2_id: int, new_type: String) -> v
 			name2 = GameManager.instance.pets[pet2_id].pet_name
 
 	var rel_icons: Dictionary = {
-		"strangers": "[?]", "acquaintances": "[~]", "friends": "[+]",
-		"close_friends": "[++]", "rivals": "[vs]", "best_friends": "[*]",
+		"strangers": "👤", "acquaintances": "🤝", "friends": "💚",
+		"close_friends": "💛", "rivals": "⚔", "best_friends": "💎",
 	}
-	var icon: String = rel_icons.get(new_type, "[~]")
+	var icon: String = rel_icons.get(new_type, "🤝")
 	_show_language_toast(
 		"%s %s & %s are now %s!" % [icon, name1, name2, new_type.replace("_", " ")],
 		Color(0.7, 0.8, 0.6),
@@ -963,7 +963,7 @@ func _on_word_taught(speaker_id: int, listener_id: int, words: Array[String]) ->
 
 	var words_str: String = ", ".join(words.map(func(w: String) -> String: return "'%s'" % w))
 	_show_language_toast(
-		"%s taught %s: %s" % [speaker_name, listener_name, words_str],
+		"📚 %s taught %s: %s" % [speaker_name, listener_name, words_str],
 		Color(0.6, 0.8, 0.5),
 	)
 
@@ -1277,10 +1277,10 @@ func _apply_ui_theme() -> void:
 	# アクションボタン — 3つ + Menu
 	pet_button.visible = false
 	petbook_button.visible = false
-	_style_action_button(feed_button, UI_FEED_COLOR, "Feed")
-	_style_action_button(play_button, UI_PLAY_COLOR, "Play")
+	_style_action_button(feed_button, UI_FEED_COLOR, "🍖 Feed")
+	_style_action_button(play_button, UI_PLAY_COLOR, "⚽ Play")
 	# Chat → Battle に差し替え（コアループ: Feed→Play→Battle）
-	_style_action_button(chat_button, Color(0.8, 0.5, 0.4), "Battle")
+	_style_action_button(chat_button, Color(0.8, 0.5, 0.4), "⚔ Battle")
 
 	# Menu ボタンを ActionButtons に追加
 	if not menu_button:
@@ -1373,7 +1373,7 @@ func _style_progress_bar(bar: ProgressBar, fill_color: Color) -> void:
 # Stage & Age Display
 # ========================================================
 
-const STAGE_ICONS: Array = ["o", ".", "v", "~", "w", "^"]
+const STAGE_ICONS: Array = ["🥚", "🐣", "🐥", "🐾", "🐺", "👑"]
 const STAGE_NAMES: Array = ["Egg", "Baby", "Child", "Teen", "Adult", "Elder"]
 
 func _update_stage_display() -> void:
@@ -1573,11 +1573,11 @@ func _on_pet_stroked(stroke_quality: float) -> void:
 
 	# フィードバックテキスト
 	if stroke_quality > 0.8:
-		_spawn_floating_text("Love it!", Color(1.0, 0.5, 0.65))
+		_spawn_floating_text("💕 Love it!", Color(1.0, 0.5, 0.65))
 	elif stroke_quality > 0.5:
-		_spawn_floating_text("Nice pet!", UI_PET_COLOR)
+		_spawn_floating_text("♥ Nice pet!", UI_PET_COLOR)
 	else:
-		_spawn_floating_text("<3", Color(1.0, 0.7, 0.8, 0.7))
+		_spawn_floating_text("♥", Color(1.0, 0.7, 0.8, 0.7))
 
 
 # ========================================================
@@ -1585,11 +1585,11 @@ func _on_pet_stroked(stroke_quality: float) -> void:
 # ========================================================
 
 const CONDITION_CONFIG: Dictionary = {
-	"excellent": {"text": "++ Excellent", "color": Color(0.4, 0.9, 0.5)},
-	"good": {"text": "+ Good", "color": Color(0.5, 0.8, 0.4)},
-	"fair": {"text": "= Fair", "color": Color(0.8, 0.75, 0.3)},
-	"poor": {"text": "- Poor", "color": Color(0.9, 0.5, 0.3)},
-	"critical": {"text": "!! Critical!", "color": Color(0.9, 0.3, 0.3)},
+	"excellent": {"text": "✨ Excellent", "color": Color(0.4, 0.9, 0.5)},
+	"good": {"text": "😊 Good", "color": Color(0.5, 0.8, 0.4)},
+	"fair": {"text": "😐 Fair", "color": Color(0.8, 0.75, 0.3)},
+	"poor": {"text": "😟 Poor", "color": Color(0.9, 0.5, 0.3)},
+	"critical": {"text": "🚨 Critical!", "color": Color(0.9, 0.3, 0.3)},
 }
 
 func _update_condition_label() -> void:
@@ -1615,7 +1615,7 @@ func _update_clock() -> void:
 	var minute: int = dt.get("minute", 0)
 
 	# 昼夜アイコン
-	var time_icon: String = "day" if hour >= 6 and hour < 18 else "nite"
+	var time_icon: String = "☀" if hour >= 6 and hour < 18 else "🌙"
 	clock_label.text = "%s %02d:%02d" % [time_icon, hour, minute]
 	clock_label.add_theme_font_size_override("font_size", 12)
 
@@ -1635,12 +1635,12 @@ func _on_mute_pressed() -> void:
 	_animate_button(mute_button)
 
 	if _is_muted:
-		mute_button.text = "Mute"
+		mute_button.text = "🔇"
 		AudioServer.set_bus_mute(0, true)
 		if _bgm:
 			_bgm.stop()
 	else:
-		mute_button.text = "Sound"
+		mute_button.text = "🔊"
 		AudioServer.set_bus_mute(0, false)
 		if _bgm:
 			_bgm.start()
@@ -1865,7 +1865,7 @@ func _show_save_indicator() -> void:
 	var msg: String = messages[randi() % messages.size()]
 	var emotion_color: Color = EMOTION_COLORS.get(emotion, Color(0.7, 0.75, 0.8))
 
-	save_indicator.text = "[save] %s" % msg
+	save_indicator.text = "💾 %s" % msg
 	save_indicator.add_theme_font_size_override("font_size", 13)
 	save_indicator.add_theme_color_override("font_color", emotion_color.lightened(0.3))
 	save_indicator.modulate.a = 1.0

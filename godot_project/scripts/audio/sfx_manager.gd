@@ -1,6 +1,7 @@
-## SfxManager — プロシージャル効果音マネージャー
-## レトロチップチューン風の効果音をコードで生成・再生
-## 外部音声ファイル不要 — AudioStreamGenerator で波形を直接合成
+## SfxManager — 効果音マネージャー
+## 同梱した CC0 の効果音（assets/audio/se）を鳴らす。種類ごとに数本あり、毎回ちがう音になる
+## ファイルが無い種類は、レトロチップチューン風の波形をコードで作って鳴らす（以前の方式。消さずに残してある）
+## 出どころと規約: assets/THIRD_PARTY_ASSETS.md
 class_name SfxManager
 extends Node
 
@@ -31,6 +32,29 @@ var _players: Array[AudioStreamPlayer] = []
 const POOL_SIZE: int = 4
 const SAMPLE_RATE: float = 22050.0
 
+## 同梱した効果音: 種類 → [ファイル名の頭, 本数, 高さのゆらぎ]
+## ゆらぎは鳴き声・物音だけに付ける（旋律のある音は 0。音程がくずれるため）
+const SAMPLE_DIR: String = "res://assets/audio/se/"
+const SAMPLES: Dictionary = {
+	SfxType.TAP: ["tap", 2, 0.04],
+	SfxType.FEED: ["feed", 4, 0.06],
+	SfxType.PET: ["pet", 3, 0.06],
+	SfxType.PLAY: ["play", 3, 0.06],
+	SfxType.EGG_TAP: ["egg_tap", 3, 0.05],
+	SfxType.EGG_CRACK: ["egg_crack", 3, 0.05],
+	SfxType.HATCH: ["hatch", 1, 0.0],
+	SfxType.EVOLVE: ["evolve", 1, 0.0],
+	SfxType.LEVEL_UP: ["level_up", 1, 0.0],
+	SfxType.SAD: ["sad", 1, 0.0],
+	SfxType.HAPPY: ["happy", 2, 0.05],
+	SfxType.DEATH: ["death", 1, 0.0],
+	SfxType.UI_OPEN: ["ui_open", 1, 0.0],
+	SfxType.UI_CLOSE: ["ui_close", 1, 0.0],
+}
+
+## 読み込んだ効果音: 種類 → Array[AudioStream]
+var _streams: Dictionary = {}
+
 
 static var instance: SfxManager
 
@@ -42,6 +66,26 @@ func _ready() -> void:
 		player.bus = "Master"
 		add_child(player)
 		_players.append(player)
+	_load_streams()
+
+
+## 同梱した効果音を読み込む（無い物は飛ばす）
+func _load_streams() -> void:
+	for sfx_type: int in SAMPLES:
+		var spec: Array = SAMPLES[sfx_type]
+		var list: Array[AudioStream] = []
+		for i: int in range(int(spec[1])):
+			var path: String = "%s%s_%d.ogg" % [SAMPLE_DIR, spec[0], i + 1]
+			if ResourceLoader.exists(path):
+				var stream: AudioStream = load(path) as AudioStream
+				if stream:
+					list.append(stream)
+		_streams[sfx_type] = list
+
+
+## その種類の効果音がファイルで用意されているか
+func has_stream(sfx_type: SfxType) -> bool:
+	return not (_streams.get(sfx_type, []) as Array).is_empty()
 
 
 ## 効果音を再生
@@ -50,6 +94,16 @@ func play(sfx_type: SfxType) -> void:
 	if not player:
 		return
 
+	if has_stream(sfx_type):
+		var jitter: float = SAMPLES[sfx_type][2]
+		player.stream = (_streams[sfx_type] as Array).pick_random()
+		player.pitch_scale = randf_range(1.0 - jitter, 1.0 + jitter)
+		player.volume_db = linear_to_db(sfx_volume)
+		player.play()
+		return
+
+	# ここから下は、ファイルが無い時の予備（コードで波形を作る）
+	player.pitch_scale = 1.0
 	var samples: PackedFloat32Array = _generate_samples(sfx_type)
 	if samples.is_empty():
 		return
