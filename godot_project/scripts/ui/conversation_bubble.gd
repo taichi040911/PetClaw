@@ -31,8 +31,8 @@ var _tap_to_advance: bool = true
 
 func _ready() -> void:
 	_build_ui()
-	mouse_filter = Control.MOUSE_FILTER_STOP
-	gui_input.connect(_on_gui_input)
+	# 会話は世話をするたびに届く。画面全体をふさぐと次の Feed や Play が押せないので、吹き出し以外は下へ通す
+	mouse_filter = Control.MOUSE_FILTER_IGNORE
 
 
 func _on_gui_input(event: InputEvent) -> void:
@@ -43,13 +43,6 @@ func _on_gui_input(event: InputEvent) -> void:
 func _build_ui() -> void:
 	set_anchors_and_offsets_preset(PRESET_FULL_RECT)
 
-	# 半透明背景
-	var overlay: ColorRect = ColorRect.new()
-	overlay.color = Color(0.0, 0.0, 0.0, 0.3)
-	overlay.set_anchors_preset(PRESET_FULL_RECT)
-	overlay.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(overlay)
-
 	_bubble_container = VBoxContainer.new()
 	_bubble_container.set_anchors_preset(PRESET_TOP_WIDE)
 	_bubble_container.anchor_top = 0.05
@@ -57,18 +50,8 @@ func _build_ui() -> void:
 	_bubble_container.offset_left = 16
 	_bubble_container.offset_right = -16
 	_bubble_container.add_theme_constant_override("separation", 8)
+	_bubble_container.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_bubble_container)
-
-	# ヒントテキスト
-	var hint: Label = Label.new()
-	hint.text = "Tap to advance"
-	hint.add_theme_font_size_override("font_size", 11)
-	hint.add_theme_color_override("font_color", Color(0.5, 0.5, 0.6, 0.5))
-	hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	hint.set_anchors_preset(PRESET_BOTTOM_WIDE)
-	hint.offset_top = -25
-	hint.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(hint)
 
 
 func show_conversation(messages: Array[Dictionary]) -> void:
@@ -163,6 +146,7 @@ func _find_reaction_label(bubble: PanelContainer) -> Label:
 func _create_bubble(pet_name: String, text: String, emotion: String, is_left: bool, reactions: Array = []) -> PanelContainer:
 	var panel: PanelContainer = PanelContainer.new()
 	panel.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN if is_left else Control.SIZE_SHRINK_END
+	panel.gui_input.connect(_on_gui_input)  # 吹き出しをタップすると早送り
 
 	# 吹き出しスタイル
 	var style: StyleBoxFlat = StyleBoxFlat.new()
@@ -190,7 +174,7 @@ func _create_bubble(pet_name: String, text: String, emotion: String, is_left: bo
 	var emotion_icon: String = EMOTION_ICONS.get(emotion, "💬")
 	var name_label: Label = Label.new()
 	name_label.text = "%s %s" % [emotion_icon, pet_name]
-	name_label.add_theme_font_size_override("font_size", 12)
+	name_label.add_theme_font_size_override("font_size", 20)
 	name_label.add_theme_color_override("font_color", Color(0.6, 0.7, 0.9))
 	vbox.add_child(name_label)
 
@@ -198,8 +182,8 @@ func _create_bubble(pet_name: String, text: String, emotion: String, is_left: bo
 	var text_label: Label = Label.new()
 	text_label.text = text
 	text_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	text_label.custom_minimum_size = Vector2(200, 0)
-	text_label.add_theme_font_size_override("font_size", 14)
+	text_label.custom_minimum_size = Vector2(460, 0)
+	text_label.add_theme_font_size_override("font_size", 26)
 	text_label.add_theme_color_override("font_color", Color(0.85, 0.88, 0.95))
 	vbox.add_child(text_label)
 

@@ -122,7 +122,8 @@ func _run() -> void:
 	await _wait(0.6)
 	await _shot("17_conversation")
 	var bubble: ConversationBubble = _find(ConversationBubble) as ConversationBubble
-	_check("会話の吹き出しが画面いっぱいに開く", bubble != null and _fills(bubble))
+	_check("会話の吹き出しが出る", bubble != null and _fills(bubble))
+	_check("吹き出しが出ている間もボタンが押せる", _is_reachable(_main.get("feed_button")) and _is_reachable(_main.get("play_button")))
 	await _wait(5.0)
 	_check("会話の吹き出しは読み終わる頃に閉じる", _find(ConversationBubble) == null)
 	_check("閉じたあとボタンが押せる", _is_reachable(_main.get("feed_button")))
