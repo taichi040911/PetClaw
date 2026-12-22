@@ -210,7 +210,7 @@ func from_dict(data: Dictionary) -> void:
 	stats.from_dict(data.get("stats", {}))
 	personality = data.get("personality", personality)
 	emotions = data.get("emotions", emotions)
-	memories = data.get("memories", [])
+	memories.assign(data.get("memories", []))
 	is_alive = data.get("is_alive", true)
 	age = data.get("age", 0.0)
 	evolution_stage = data.get("evolution_stage", 0)

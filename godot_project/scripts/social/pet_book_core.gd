@@ -938,8 +938,8 @@ func from_dict(data: Dictionary) -> void:
 	total_posts_created = data.get("total_posts_created", 0)
 	total_rebel_posts = data.get("total_rebel_posts", 0)
 	total_memorial_posts = data.get("total_memorial_posts", 0)
-	trending_suffixes = data.get("trending_suffixes", [])
-	trending_topics = data.get("trending_topics", [])
+	trending_suffixes.assign(data.get("trending_suffixes", []))
+	trending_topics.assign(data.get("trending_topics", []))
 	current_sub_molt = data.get("current_sub_molt", "#ForestWhispers")
 
 	feed.clear()

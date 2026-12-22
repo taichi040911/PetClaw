@@ -472,7 +472,12 @@ func _update_happiness_indicators(delta: float) -> void:
 	_happiness_timer = 0.0
 
 	# 古いスパークルを掃除
-	_sparkle_pool = _sparkle_pool.filter(func(s: Label) -> bool: return is_instance_valid(s))
+	# （消えた後の物は Label 型として受け取れないので Variant で見る）
+	var alive: Array[Label] = []
+	for s: Variant in _sparkle_pool:
+		if is_instance_valid(s):
+			alive.append(s)
+	_sparkle_pool = alive
 	if _sparkle_pool.size() >= MAX_SPARKLES:
 		return
 

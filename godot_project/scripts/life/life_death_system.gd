@@ -31,10 +31,12 @@ var tracked_pets: Array[PetEntity] = []
 
 func register_pet(pet: PetEntity) -> void:
 	tracked_pets.append(pet)
-	death_accumulator[pet.pet_id] = 0.0
-	warning_states[pet.pet_id] = "none"
-	death_cooldown[pet.pet_id] = 0.0
-	pet.pet_state_critical.connect(_on_pet_critical.bind(pet))
+	# 読み込んだ値があれば残す（保存データの復元は、ペットの登録より先に済んでいる）
+	death_accumulator[pet.pet_id] = death_accumulator.get(pet.pet_id, 0.0)
+	warning_states[pet.pet_id] = warning_states.get(pet.pet_id, "none")
+	death_cooldown[pet.pet_id] = death_cooldown.get(pet.pet_id, 0.0)
+	if not pet.pet_state_critical.is_connected(_on_pet_critical.bind(pet)):
+		pet.pet_state_critical.connect(_on_pet_critical.bind(pet))
 
 
 func _process(delta: float) -> void:
@@ -280,7 +282,7 @@ func process_death_event(pet: PetEntity, cause: String) -> Dictionary:
 		return {}
 
 	# Step 1: Update lifecycle FSM
-	var lifecycle_fsm: PetLifecycleFSM = pet.lifecycle_fsm
+	var lifecycle_fsm: PetLifecycleFSM = pet.get("lifecycle_fsm")  # PetEntity にはまだ無い（無ければ null）
 	if lifecycle_fsm:
 		lifecycle_fsm.trigger_death(cause)
 
@@ -457,9 +459,10 @@ func _generate_griever_memorial_text(griever: PetEntity, deceased: PetEntity, re
 		],
 	}
 
-	var category_templates: Array[String] = templates.get(relationship, [])
+	var category_templates: Array[String] = []
+	category_templates.assign(templates.get(relationship, []))
 	if category_templates.is_empty():
-		category_templates = templates["friend"]
+		category_templates.assign(templates["friend"])
 
 	return category_templates[randi() % category_templates.size()]
 
@@ -494,7 +497,7 @@ func process_resurrection_request(pet_id: int, player_action: String) -> Diction
 			"effects": [],
 		}
 
-	var lifecycle_fsm: PetLifecycleFSM = pet.lifecycle_fsm
+	var lifecycle_fsm: PetLifecycleFSM = pet.get("lifecycle_fsm")  # PetEntity にはまだ無い（無ければ null）
 	if not lifecycle_fsm or lifecycle_fsm.current_state != PetLifecycleFSM.LifecycleState.DEAD:
 		return {
 			"success": false,
@@ -567,7 +570,7 @@ func get_mortality_statistics() -> Dictionary:
 
 	# すべての過去のペットを集計
 	for pet in tracked_pets:
-		var lifecycle_fsm: PetLifecycleFSM = pet.lifecycle_fsm
+		var lifecycle_fsm: PetLifecycleFSM = pet.get("lifecycle_fsm")  # PetEntity にはまだ無い（無ければ null）
 		if lifecycle_fsm and lifecycle_fsm.death_record:
 			total_deaths += 1
 			total_age += lifecycle_fsm.death_record.age_at_death
@@ -607,7 +610,7 @@ func to_dict() -> Dictionary:
 			"cooldown": death_cooldown.get(pet.pet_id, 0.0),
 		}
 
-		var lifecycle_fsm: PetLifecycleFSM = pet.lifecycle_fsm
+		var lifecycle_fsm: PetLifecycleFSM = pet.get("lifecycle_fsm")  # PetEntity にはまだ無い（無ければ null）
 		if lifecycle_fsm and lifecycle_fsm.death_record:
 			death_records.append(lifecycle_fsm.death_record.to_dict())
 
@@ -622,8 +625,9 @@ func from_dict(data: Dictionary) -> void:
 	## Restore from save data
 	if data.has("grief_states"):
 		var grief_states: Dictionary = data["grief_states"]
-		for pet_id: int in grief_states.keys():
-			var state: Dictionary = grief_states[pet_id]
+		for key: Variant in grief_states:  # JSON から戻すとキーは文字列になっている
+			var pet_id: int = int(str(key))
+			var state: Dictionary = grief_states[key]
 			warning_states[pet_id] = state.get("warning_state", "none")
 			death_accumulator[pet_id] = state.get("death_accumulator", 0.0)
 			death_cooldown[pet_id] = state.get("cooldown", 0.0)

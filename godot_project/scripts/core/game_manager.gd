@@ -319,7 +319,7 @@ func _on_flashbulb_memory(pet_id: int, memory_id: int, emotion: String) -> void:
 	print("[GameManager] Pet %d flashbulb memory %d (%s) — instant cortex storage" % [pet_id, memory_id, emotion])
 	# フラッシュバルブ記憶の視覚効果
 	if visual_fx:
-		visual_fx.play_effect("flashbulb_memory", pet_id)
+		visual_fx.play_effect("flashbulb_memory", {"pet_id": pet_id})
 
 
 func _on_memory_forgotten(pet_id: int, memory_id: int) -> void:

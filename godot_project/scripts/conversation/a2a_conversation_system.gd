@@ -1341,7 +1341,7 @@ func _register_conversation_memory(pet: PetEntity, conversation: Array[Dictionar
 			"emotion": msg.get("emotion", "neutral"),
 			"importance": msg.get("emotion_intensity", 0.5),
 		}
-		bio_mem.record_memory(pet.pet_id, memory_entry)
+		bio_mem.consolidate_memory(pet.pet_id, memory_entry, memory_entry["emotion"], memory_entry["importance"], ["a2a_conversation"])
 
 
 ## テンプレート: recap（会話の要約）
@@ -1680,7 +1680,7 @@ func _generate_template_conversation(pet1: PetEntity, pet2: PetEntity, trigger: 
 	var matching_templates: Array[Dictionary] = []
 	for template in TEMPLATE_CONVERSATIONS:
 		if template.get("trigger", "") == trigger:
-			matching_templates = template.get("templates", [])
+			matching_templates.assign(template.get("templates", []))
 			break
 
 	if matching_templates.is_empty():
@@ -1692,14 +1692,14 @@ func _generate_template_conversation(pet1: PetEntity, pet2: PetEntity, trigger: 
 			for pref_trigger: Variant in preferred_triggers:
 				for template in TEMPLATE_CONVERSATIONS:
 					if template.get("trigger", "") == str(pref_trigger):
-						matching_templates = template.get("templates", [])
+						matching_templates.assign(template.get("templates", []))
 						break
 				if not matching_templates.is_empty():
 					break
 
 	if matching_templates.is_empty():
 		# フォールバック: ランダムなテンプレートセットを使用
-		matching_templates = TEMPLATE_CONVERSATIONS[randi() % TEMPLATE_CONVERSATIONS.size()].get("templates", [])
+		matching_templates.assign(TEMPLATE_CONVERSATIONS[randi() % TEMPLATE_CONVERSATIONS.size()].get("templates", []))
 
 	# ステージ3+: 高度なテンプレートを追加（感情的に深い会話）
 	var current_stage: int = 0
@@ -2019,7 +2019,8 @@ func _process_language_evolution(messages: Array[Dictionary]) -> void:
 	# LanguageEvolutionSystem: 接尾辞使用をカウント
 	if GameManager.instance.has_node("LanguageEvolution") or GameManager.language_evolution:
 		var grammar: Dictionary = GameManager.language_evolution.get_current_grammar()
-		var suffixes: Array = grammar.get("suffixes", [])
+		var suffixes_raw: Variant = grammar.get("suffixes", {})
+		var suffixes: Array = suffixes_raw.values() if suffixes_raw is Dictionary else suffixes_raw
 		for msg: Dictionary in messages:
 			var text: String = msg.get("message", "")
 			for suffix: Variant in suffixes:
@@ -2668,8 +2669,8 @@ func _finalize_conversation(pet1: PetEntity, pet2: PetEntity, trigger: String,
 
 	# R121: 文化的相互作用パターン記録（会話トリガーベース）
 	if GameManager.instance and GameManager.instance.get("cultural_system"):
-		GameManager.instance.cultural_system.record_interaction_pattern(
-			[pet1.pet_id, pet2.pet_id], trigger)
+		var pair: Array[int] = [pet1.pet_id, pet2.pet_id]
+		GameManager.instance.cultural_system.record_interaction_pattern(pair, trigger)
 
 	# R121: 会話後のノスタルジアチェック（会話相手が記憶のパートナーなら）
 	if GameManager.instance and GameManager.instance.get("memory_bridge"):
@@ -2678,7 +2679,8 @@ func _finalize_conversation(pet1: PetEntity, pet2: PetEntity, trigger: String,
 			mb.check_nostalgia_trigger(pet1.pet_id, pet2.pet_id)
 			mb.check_nostalgia_trigger(pet2.pet_id, pet1.pet_id)
 
-	conversation_ended.emit([pet1.pet_id, pet2.pet_id], summary)
+	var ended_pair: Array[int] = [pet1.pet_id, pet2.pet_id]
+	conversation_ended.emit(ended_pair, summary)
 	current_conversation = []
 
 
@@ -3074,7 +3076,7 @@ func to_dict() -> Dictionary:
 func from_dict(data: Dictionary) -> void:
 	## 保存されたデータを復元
 	if data.has("conversation_log"):
-		conversation_log = data["conversation_log"]
+		conversation_log.assign(data["conversation_log"])
 	if data.has("daily_cost"):
 		daily_conversation_cost = data["daily_cost"]
 	if data.has("daily_count"):

@@ -398,6 +398,17 @@ func on_conversation_completed(context: Dictionary) -> void:
 # 現在の文法状態を取得（AtoAプロンプト構築用）
 # ============================
 
+## 言語の世代番号（文法が進化した回数）。PetBook の投稿が参照する
+var current_generation: int:
+	get:
+		return total_evolutions
+
+
+func get_pet_word_order(_pet_id: int) -> String:
+	## PetBook の投稿に付ける語順の略号（例: "SVO"）。いまは全ペット共通の文法を返す
+	return WordOrder.keys()[current_word_order]
+
+
 func get_current_grammar() -> Dictionary:
 	return {
 		"word_order": WORD_ORDER_NAMES[current_word_order],
@@ -462,7 +473,7 @@ func from_dict(data: Dictionary) -> void:
 	current_word_order = data.get("current_word_order", WordOrder.SVO)
 	suffixes = data.get("suffixes", base_suffixes.duplicate())
 	prepositions = data.get("prepositions", base_prepositions.duplicate())
-	evolution_history = data.get("evolution_history", [])
+	evolution_history.assign(data.get("evolution_history", []))
 	total_evolutions = data.get("total_evolutions", 0)
 	conversation_count_since_last_evolution = data.get("conversation_count", 0)
 	suffix_usage_counts = data.get("suffix_usage_counts", {})

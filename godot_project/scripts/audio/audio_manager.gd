@@ -3,9 +3,9 @@
 ## 実際のオーディオファイルがなくてもクラッシュしない（silent fallback）
 ##
 ## 注意: 現在のPetClawではこのシステムは使用されていません。
-## 実際の音声再生は SfxManager.gd（プロシージャルSFX）と
-## AmbientBGM.gd（プロシージャルBGM）が担当しています。
-## 将来的に外部オーディオファイルに切り替える場合に使用する予備システムです。
+## 実際の音声再生は SfxManager.gd（同梱した CC0 の効果音）と
+## AmbientBGM.gd（同梱した CC0 の曲）が担当しています。
+## 参照先は assets/audio の実在するファイルに合わせてあります。
 class_name AudioManager
 extends Node
 

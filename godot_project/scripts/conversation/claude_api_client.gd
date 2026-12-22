@@ -143,7 +143,9 @@ func _generate_personality_fallback(context: String) -> String:
 	var suffix: String = "-spark"
 	if GameManager.language_evolution:
 		var grammar: Dictionary = GameManager.language_evolution.get_current_grammar()
-		var suffixes: Array = grammar.get("suffixes", [])
+		# suffixes は「感情 → 接尾辞」の辞書で届く（配列で届く場合にも備える）
+		var suffixes_raw: Variant = grammar.get("suffixes", {})
+		var suffixes: Array = suffixes_raw.values() if suffixes_raw is Dictionary else suffixes_raw
 		if not suffixes.is_empty():
 			suffix = suffixes[randi() % suffixes.size()]
 

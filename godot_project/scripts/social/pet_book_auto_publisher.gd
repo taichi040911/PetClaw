@@ -552,6 +552,6 @@ func from_dict(data: Dictionary) -> void:
 	_current_day = data.get("current_day", Time.get_date_string_from_system())
 	_daily_stats = data.get("daily_stats", _daily_stats)
 	_loop_iteration = data.get("loop_iteration", 0)
-	_quality_history = data.get("quality_history", [])
+	_quality_history.assign(data.get("quality_history", []))
 	if _is_running:
 		_initialize_pet_schedules()

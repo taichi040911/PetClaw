@@ -596,12 +596,12 @@ func spawn_sub_molt_event_detailed(theme_id: String, event_type: String, spawn_p
 	timer.timeout.connect(_return_to_pool.bind(particles))
 
 
-func _create_color_ramp(colors: Array[Color], offsets: Array[float]) -> Gradient:
+func _create_color_ramp(colors: Array, offsets: Array) -> Gradient:
 	## グラデーション生成ヘルパー
 	var gradient := Gradient.new()
 
 	# offsets が空の場合は均等に配置
-	var actual_offsets: Array[float] = offsets
+	var actual_offsets: Array = offsets.duplicate()
 	if actual_offsets.is_empty() and not colors.is_empty():
 		for i in range(colors.size()):
 			actual_offsets.append(float(i) / float(colors.size() - 1) if colors.size() > 1 else 0.0)
@@ -655,7 +655,7 @@ func _apply_detailed_material(mat: ParticleProcessMaterial, config: Dictionary) 
 	if config.has("turbulence_noise_strength"):
 		mat.turbulence_noise_strength = config["turbulence_noise_strength"]
 	if config.has("turbulence_noise_speed"):
-		mat.turbulence_noise_speed = config["turbulence_noise_speed"]
+		mat.turbulence_noise_speed = Vector3.ONE * float(config["turbulence_noise_speed"])
 
 	# その他のパラメータ
 	if config.has("color"):

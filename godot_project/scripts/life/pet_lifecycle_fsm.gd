@@ -381,7 +381,7 @@ class DeathRecord:
 		record.last_emotion = data.get("last_emotion", {})
 		record.care_quality = data.get("care_quality", 0.5)
 		record.bond_level = data.get("bond_level", 0.0)
-		record.relationships = data.get("relationships", [])
+		record.relationships.assign(data.get("relationships", []))
 		record.death_time = data.get("death_time", 0.0)
 		record.location = data.get("location", "unknown")
 		return record

@@ -346,7 +346,7 @@ func to_dict() -> Dictionary:
 
 func from_dict(data: Dictionary) -> void:
 	vocabulary = data.get("vocabulary", {})
-	archived_words = data.get("archived_words", [])
+	archived_words.assign(data.get("archived_words", []))
 	current_stage = data.get("current_stage", LanguageStage.BORROWING)
 	total_words_invented = data.get("total_words_invented", 0)
 	dialect_data = data.get("dialect_data", {})

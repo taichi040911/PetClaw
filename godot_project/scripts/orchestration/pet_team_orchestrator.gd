@@ -389,7 +389,7 @@ func to_dict() -> Dictionary:
 
 func from_dict(data: Dictionary) -> void:
 	active_teams = data.get("active_teams", {})
-	completed_teams = data.get("completed_teams", [])
+	completed_teams.assign(data.get("completed_teams", []))
 	_next_team_id = data.get("next_team_id", 0)
 	_daily_formation_count = data.get("daily_formation_count", 0)
 	_last_reset_day = data.get("last_reset_day", "")

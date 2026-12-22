@@ -212,7 +212,8 @@ Discuss '%s'. Be authentic to your personalities.""" % [
 	GameManager.language_evolution.on_conversation_completed(context)
 
 	# 独自言語エンジンに通知
-	GameManager.original_language.process_conversation_output(response, [pet1, pet2])
+	var speakers: Array[PetEntity] = [pet1, pet2]
+	GameManager.original_language.process_conversation_output(response, speakers)
 
 
 # ============================

@@ -428,6 +428,9 @@ func _check_daily_login() -> void:
 
 
 func _show_daily_bonus(streak: int) -> void:
+	# 初回は、はじめの説明が終わってから出す（重ねると両方読めない）
+	while not FileAccess.file_exists("user://tutorial_done.flag"):
+		await get_tree().create_timer(0.3).timeout
 	var overlay: Control = Control.new()
 	overlay.set_anchors_preset(Control.PRESET_FULL_RECT)
 	var bg: ColorRect = ColorRect.new()
@@ -890,12 +893,14 @@ func _on_conversation_message(pet_id: int, message: String, metadata: Dictionary
 	if metadata.get("is_template", false):
 		display_name += " [T]"
 
-	_conversation_bubble.show_conversation([{
+	# show_conversation は Array[Dictionary] を受け取る。型の無い配列を渡すと実行時エラーになり、何も出ない
+	var shown: Array[Dictionary] = [{
 		"pet_name": display_name,
 		"text": message,
 		"emotion": metadata.get("emotion", "neutral"),
 		"is_left": is_left,
-	}])
+	}]
+	_conversation_bubble.show_conversation(shown)
 
 
 func _on_conversation_ended(participants: Array, summary: String) -> void:
@@ -1750,17 +1755,17 @@ func _open_menu() -> void:
 
 	# メニュー項目定義
 	var items: Array[Dictionary] = [
-		{"label": "Talk", "color": Color(0.4, 0.65, 0.85), "action": "_on_chat_pressed"},
-		{"label": "Pet", "color": UI_PET_COLOR, "action": "_on_pet_pressed_menu"},
-		{"label": "Book", "color": UI_BOOK_COLOR, "action": "_on_petbook_pressed"},
-		{"label": "Pets", "color": Color(0.5, 0.7, 0.5), "action": "_on_pets_pressed"},
-		{"label": "Dict", "color": Color(0.5, 0.6, 0.8), "action": "_on_dict_pressed"},
-		{"label": "Trophy", "color": Color(0.85, 0.75, 0.3), "action": "_on_achievement_pressed"},
-		{"label": "Culture", "color": Color(0.7, 0.5, 0.8), "action": "_on_culture_pressed"},
-		{"label": "Network", "color": Color(0.4, 0.7, 0.7), "action": "_on_network_pressed"},
-		{"label": "Sound", "color": Color(0.5, 0.55, 0.65), "action": "_on_mute_pressed"},
-		{"label": "Env", "color": Color(0.4, 0.6, 0.5), "action": "_on_env_pressed"},
-		{"label": "Settings", "color": Color(0.5, 0.5, 0.6), "action": "_on_settings_pressed"},
+		{"label": "💬 Talk", "color": Color(0.4, 0.65, 0.85), "action": "_on_chat_pressed"},
+		{"label": "🤚 Pet", "color": UI_PET_COLOR, "action": "_on_pet_pressed_menu"},
+		{"label": "📱 Book", "color": UI_BOOK_COLOR, "action": "_on_petbook_pressed"},
+		{"label": "🐾 Pets", "color": Color(0.5, 0.7, 0.5), "action": "_on_pets_pressed"},
+		{"label": "📖 Dict", "color": Color(0.5, 0.6, 0.8), "action": "_on_dict_pressed"},
+		{"label": "🏆 Trophy", "color": Color(0.85, 0.75, 0.3), "action": "_on_achievement_pressed"},
+		{"label": "🎉 Culture", "color": Color(0.7, 0.5, 0.8), "action": "_on_culture_pressed"},
+		{"label": "🤝 Network", "color": Color(0.4, 0.7, 0.7), "action": "_on_network_pressed"},
+		{"label": "🔊 Sound", "color": Color(0.5, 0.55, 0.65), "action": "_on_mute_pressed"},
+		{"label": "🌍 Env", "color": Color(0.4, 0.6, 0.5), "action": "_on_env_pressed"},
+		{"label": "⚙ Settings", "color": Color(0.5, 0.5, 0.6), "action": "_on_settings_pressed"},
 		{"label": "Close", "color": Color(0.4, 0.4, 0.45), "action": "_close_menu_action"},
 	]
 
